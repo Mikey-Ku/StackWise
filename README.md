@@ -74,7 +74,7 @@ Everything works without an API key. For an AI that reads your description, answ
 3. Search. For your answers, size and priority, StackWise scores every stack (branch and bound, tested against brute force) and shows the best one with its close calls, so you see what nearly won and why.
 4. The canvas is a view of that result. Swap a part and the rules run again; every line's mark is a verdict, not a drawing.
 5. AI, optionally, has three jobs: read your description (its guesses must quote words that are really there), explain the computed plan, and draft new facts for review. It never decides compatibility.
-6. Your agent gets the plan over MCP: the same engine, 15 tools, no verdicts of its own.
+6. Your agent gets the plan over MCP: the same engine, 16 tools, no verdicts of its own.
 
 On disk:
 
@@ -102,6 +102,25 @@ Then, in Claude Code: "check my StackWise plan and fix the warnings", "add web s
 Every task comes with a test plan: what to check, how to keep the real service out of the tests, what not to test, and the limits StackWise knows for that service, so a test never charges a card, sends real mail or spends AI credit. The same plan is in the exported TASKS.md and in each part's build agent.
 
 The tool reference, with an example call and response for each tool, is in [docs/MCP.md](docs/MCP.md).
+
+### The Claude Code plugin
+
+The plugin brings StackWise into any project without the app running. It needs Node 20 or newer.
+
+```bash
+claude plugin marketplace add Mikey-Ku/StackWise
+claude plugin install stackwise@stackwise
+```
+
+Or, inside Claude Code: `/plugin install stackwise --marketplace Mikey-Ku/StackWise`.
+
+- `/stackwise:plan` reads the project (README, package.json, env files), asks what it can't tell, and writes `stackwise.plan.json`. The app shows the same plan.
+- `/stackwise:check [a change]` checks the stack or one swap and explains each problem with its fix, source and cost.
+- `/stackwise:build` writes the spec, setup steps, tasks with their test plans and an agent per part into the project.
+- The `stack-guard` agent checks and records any stack change.
+- **The install guard.** Before Claude runs `npm`, `pnpm`, `yarn` or `bun` to add a package, StackWise looks up the service behind it (from the install commands in each service's sourced setup steps) and checks it against the plan. It stops the install only when the rules block that service next to the rest of the plan, or when it would quietly replace a service the plan picked, and tells Claude how to check and record the change instead. Packages StackWise doesn't know go through.
+
+How it's built: [docs/PLUGIN.md](docs/PLUGIN.md).
 
 ## Keeping the facts true
 
@@ -189,6 +208,8 @@ StackWise runs on your computer, writes project files, saves AI keys for you and
 - Don't put it behind a proxy or on a server: it has no accounts. `STACKWISE_PAIRING=off` turns off pairing and everything that writes files.
 
 ## Not built yet
+
+- Install guard coverage: it knows a package only when a service's setup steps name it (46 packages today), and only for npm, pnpm, yarn and bun, not pip or uv
 
 - Syncing plans between computers (plans are files in `~/.stackwise`; share links and plan files move them)
 - Checks for services StackWise doesn't list, and for lines between two parts that no rule reads (they say "not checked")

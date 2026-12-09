@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { RequestHandlerExtra } from "@modelcontextprotocol/sdk/shared/protocol.js";
 import type { ServerNotification, ServerRequest } from "@modelcontextprotocol/sdk/types.js";
@@ -66,6 +67,15 @@ export interface McpContext {
   stackwiseRoot: string;
   /** The running StackWise's MCP address, in the Mac app: exported projects point at it instead of a pnpm command. */
   mcpUrl?: string;
+  /** Running as the Claude Code plugin's server: exported projects use the plugin's tools instead of their own .mcp.json. */
+  plugin?: boolean;
+  /**
+   * Gives a project folder its first plan (stdio only): returns null once the plan file is written,
+   * or why it can't be. Left out, start_plan says to start the plan in StackWise.
+   */
+  startProjectPlan?: (record: PlanRecord) => string | null;
+  /** Whether the project folder already has a plan file. */
+  hasProjectPlan?: () => boolean;
   where: "app" | "project";
   /** How long wait_for_message waits and when an idle agent stops listening. Tests shorten these. */
   pair?: PairSettings;
@@ -472,6 +482,45 @@ export function createStackWiseServer(ctx: McpContext): McpServer {
   );
 
   server.registerTool(
+    "start_plan",
+    {
+      title: "Start a plan for this project",
+      description:
+        "Give a project folder with no stackwise.plan.json its first plan: the app's name and description, the answers (list_parts names the question ids) and any parts the person already chose. " +
+        "StackWise picks the rest from its rules, saves the plan where the StackWise app sees it, and writes stackwise.plan.json into the project. Returns the stack, every problem and the cost. Use update_plan for changes after that.",
+      inputSchema: {
+        app_name: planUpdateSchema.shape.app_name.unwrap(),
+        description: planUpdateSchema.shape.description.unwrap().describe("What the app does, in the person's words."),
+        answers: planUpdateSchema.shape.answers,
+        parts: planUpdateSchema.shape.parts.describe('Parts already chosen, like {"database":"supabase-db"}. Leave out to let StackWise pick.'),
+        size: sizeSchema.optional(),
+        priority: planUpdateSchema.shape.priority,
+        note: z.string().min(3).max(300).describe("Why, in one line. Shown next to the plan in StackWise."),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+    },
+    async ({ app_name, description, answers, parts, size, priority, note }) => {
+      if (!ctx.startProjectPlan) return fail("start_plan makes a plan for a project folder, through the StackWise plugin or an exported project. Here, start the plan in StackWise and share it from Ask.");
+      if (ctx.hasProjectPlan?.()) return fail("This project already has a stackwise.plan.json. Read it with get_plan and change it with update_plan.");
+      const index = ctx.index();
+      const blank = { v: 1 as const, appName: "", description: "", features: "", answers: {}, size: "up_to_100" as const, priority: "spend_zero" as const, builderId: "claude-code", pinned: {}, notes: {} };
+      let applied;
+      try {
+        applied = applyPlanUpdate(index, blank, { app_name, description, answers, parts, size, priority });
+      } catch (error) {
+        if (error instanceof PlanUpdateError) return fail(error.message);
+        throw error;
+      }
+      const rec = recommend(index, planInput(applied.plan), applied.plan.pinned);
+      const id = randomUUID().replace(/-/g, "").slice(0, 16);
+      const saved = ctx.registry.savePlan(id, applied.plan, "claude", { tool: "start_plan", summary: note, changes: applied.changes, verdict: worstLevel(rec.results) });
+      const problem = ctx.startProjectPlan(saved);
+      if (problem) return fail(problem);
+      return json({ plan_id: saved.id, file: PLAN_FILE, plan: planReport(index, saved.plan, rec, "summary") });
+    },
+  );
+
+  server.registerTool(
     "update_plan",
     {
       title: "Change the shared plan",
@@ -548,7 +597,7 @@ export function createStackWiseServer(ctx: McpContext): McpServer {
           version: record.version,
           updatedAt: record.updatedAt,
         },
-        { stackwiseRoot: ctx.stackwiseRoot, mcpUrl: ctx.mcpUrl },
+        { stackwiseRoot: ctx.stackwiseRoot, mcpUrl: ctx.mcpUrl, plugin: ctx.plugin },
       );
       if (list_only) return json({ files: files.map((f) => ({ path: f.name, chars: f.content.length })) });
       if (paths) {

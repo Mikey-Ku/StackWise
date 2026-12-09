@@ -247,6 +247,15 @@ How to test one task: what to check (one test each), how to keep the real servic
 
 A wrong id gets the nearest one back: `There's no task "part:databse". Did you mean "part:database"? get_build_plan lists them.`
 
+### `start_plan`
+
+Gives a project folder with no `stackwise.plan.json` its first plan: `app_name`, `description`, `note` (required), and any of `answers`, `parts` (what the person already chose), `size`, `priority`. StackWise picks the rest with the same rules as the planner, saves the plan in `~/.stackwise` (so the app shows it) and writes `stackwise.plan.json` into the project. Only over stdio, where StackWise knows the project folder (the plugin, or `pnpm mcp`); in the app it says to start the plan on the canvas. A folder that already has a plan file gets `This project already has a stackwise.plan.json. Read it with get_plan and change it with update_plan.`
+
+```json
+{"plan_id": "3f9c2a71b0d84e5c", "file": "stackwise.plan.json",
+ "plan": {"app": "Fade", "verdict": "warning", "stack": ["framework: Next.js", "hosting: Vercel", "database: Supabase", "login: Supabase Auth"], "...": "as get_plan's summary"}}
+```
+
 ### `update_plan`
 
 Changes the shared plan. `note` (required: why, shown with the change in StackWise), and any of `app_name`, `description`, `features`, `answers`, `parts`, `size`, `priority`, `builder`, `notes`, `custom`, `extras`, `links`, `plan_id?`, `detail?` (`"diff"`, the default, returns only what changed; `"summary"` or `"full"` return the plan as `get_plan` does).

@@ -1,0 +1,10 @@
+{
+  "name": "stackwise",
+  "version": "0.1.0",
+  "description": "Checks your app's services against sourced compatibility facts while Claude builds: start a plan, check a change, and stop installs that break the stack.",
+  "author": { "name": "Michael Ku", "url": "https://github.com/Mikey-Ku" },
+  "homepage": "https://github.com/Mikey-Ku/StackWise",
+  "repository": "https://github.com/Mikey-Ku/StackWise",
+  "license": "MIT",
+  "keywords": ["stack", "planning", "mcp", "compatibility", "agents"]
+}

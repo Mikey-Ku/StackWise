@@ -99,12 +99,20 @@ describe("MCP server", () => {
         "search_options",
         "send_message",
         "setup_steps",
+        "start_plan",
         "update_plan",
         "wait_for_message",
       ].sort(),
     );
     expect(tools.find((t) => t.name === "update_plan")?.annotations?.readOnlyHint).toBe(false);
     expect(tools.find((t) => t.name === "check_stack")?.annotations?.readOnlyHint).toBe(true);
+  });
+
+  it("only starts a plan where a project folder can take one", async () => {
+    await connect(null);
+    const result = await client.callTool({ name: "start_plan", arguments: { app_name: "Fade", description: "Bookings.", note: "Try it." } });
+    expect(result.isError).toBe(true);
+    expect((result.content as { text: string }[])[0].text).toContain("start the plan in StackWise");
   });
 
   it("checks a stack with the rules instead of guessing", async () => {

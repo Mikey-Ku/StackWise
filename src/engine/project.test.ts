@@ -51,6 +51,16 @@ describe("project pack", () => {
     expect(prompt).toContain("Notes on the stack:");
   });
 
+  it("under the Claude Code plugin, uses the plugin's server and tool names instead of its own .mcp.json", () => {
+    const files = byName(buildProjectPack(index, plan, rec.selection, details, { stackwiseRoot: "/opt/stackwise", plugin: true }));
+    expect(files[".mcp.json"]).toBeUndefined();
+    expect(JSON.parse(files[".claude/settings.json"])).toEqual({ permissions: { allow: ["mcp__plugin_stackwise_stackwise"] } });
+    expect(files[".claude/agents/stack-guard.md"]).toContain("tools: Read, Grep, Glob, Edit, mcp__plugin_stackwise_stackwise\n");
+    expect(files["CLAUDE.md"]).toContain("from the StackWise plugin for Claude Code");
+    expect(files["CLAUDE.md"]).toContain("run `/mcp__plugin_stackwise_stackwise__pair`");
+    expect(files["CLAUDE.md"]).not.toContain("docs/MCP.md");
+  });
+
   it("leaves out the MCP config when it can't say where StackWise is, and says how to add it", () => {
     const files = byName(buildProjectPack(index, plan, rec.selection, details));
     expect(files[".mcp.json"]).toBeUndefined();

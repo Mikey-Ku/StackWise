@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { indexCatalog } from "./evaluate";
+import { packageIndex } from "./guard";
 import { checkCatalog, unverifiedPairs } from "./integrity";
 import { loadCatalog } from "./load";
 import { recommend } from "./score";
@@ -72,5 +73,13 @@ describe("data", () => {
     ];
     expect(all.length).toBeGreaterThan(0);
     expect(all.filter((link) => !link.url.startsWith("https://")).map((link) => link.url)).toEqual([]);
+  });
+
+  it("names the packages the install guard watches, from the setup steps", () => {
+    const byPackage = packageIndex(indexCatalog(catalog));
+    expect(byPackage.size).toBeGreaterThan(20);
+    expect(byPackage.get("@supabase/supabase-js")?.length).toBeGreaterThan(1);
+    expect(byPackage.get("stripe")?.map((o) => o.id)).toContain("stripe");
+    for (const name of byPackage.keys()) expect(name, name).toMatch(/^(@[a-z0-9][\w.-]*\/)?[a-z0-9][\w.-]*$/);
   });
 });

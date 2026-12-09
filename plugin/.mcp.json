@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "stackwise": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/server/stackwise.mjs"]
+    }
+  }
+}

@@ -31,6 +31,23 @@ export interface ProjectOptions {
   stackwiseRoot?: string;
   /** The running StackWise's MCP address. When set, .mcp.json points there instead of starting its own server. */
   mcpUrl?: string;
+  /**
+   * StackWise's Claude Code plugin provides the MCP server, so the project gets no `.mcp.json` of its
+   * own (a second copy would put every tool in front of Claude twice), and its agents and settings
+   * name the plugin's tools.
+   */
+  plugin?: boolean;
+}
+
+/** The MCP server's name in tool names: `mcp__<server>__check_stack`. A plugin's server is namespaced. */
+export const PLUGIN_MCP_SERVER = "plugin_stackwise_stackwise";
+
+/** The `.mcp.json` entry for an exported project, or null when the project shouldn't have one. */
+export function mcpServerEntry(options: ProjectOptions): Record<string, unknown> | null {
+  if (options.plugin) return null;
+  if (options.mcpUrl) return { type: "http", url: options.mcpUrl };
+  if (options.stackwiseRoot) return { command: "pnpm", args: ["--silent", "--dir", options.stackwiseRoot, "mcp"] };
+  return null;
 }
 
 const PROBLEM_LEVELS = new Set(["blocked", "missing", "warning", "unknown"]);
@@ -96,12 +113,14 @@ export function buildProjectPack(index: CatalogIndex, input: PlanInput, selectio
 
   if (builder?.format !== "claude-md") return [...spec, tasks, planFile];
 
-  const mcpReady = Boolean(options.mcpUrl || options.stackwiseRoot);
+  const mcpEntry = mcpServerEntry(options);
+  const mcpReady = mcpEntry !== null || Boolean(options.plugin);
+  const mcpTools = `mcp__${options.plugin ? PLUGIN_MCP_SERVER : "stackwise"}`;
   const stackwiseSection = [
     "## Working with StackWise",
     "",
     "`stackwise.plan.json` is the record of this stack and why each part was picked. The StackWise MCP server" +
-      (mcpReady ? " (in `.mcp.json`)" : "") +
+      (options.plugin ? " (from the StackWise plugin for Claude Code)" : mcpReady ? " (in `.mcp.json`)" : "") +
       " runs the same checks as StackWise itself, from sourced facts.",
     "",
     "- Don't decide from memory whether services work together, what they cost or what their limits are. Before adding, removing or swapping a hosted service, SDK or host, use the `stack-guard` agent, or call `check_stack` yourself.",
@@ -115,7 +134,9 @@ export function buildProjectPack(index: CatalogIndex, input: PlanInput, selectio
     "",
   ].join("\n");
 
-  const files: SpecFile[] = spec.map((f) => (f.name === "CLAUDE.md" ? { ...f, content: `${f.content.trimEnd()}\n\n${stackwiseSection}` } : f));
+  // The pair prompt is named after the server: the plugin's is namespaced.
+  const pairCommand = (text: string) => (options.plugin ? text.replaceAll("/mcp__stackwise__pair", `/${mcpTools}__pair`) : text);
+  const files: SpecFile[] = spec.map((f) => (f.name === "CLAUDE.md" ? { ...f, content: pairCommand(`${f.content.trimEnd()}\n\n${stackwiseSection}`) } : f));
 
   const agent = (fileName: string, fields: Record<string, string>, body: string[]): SpecFile => ({
     name: `.claude/agents/${fileName}.md`,
@@ -127,7 +148,7 @@ export function buildProjectPack(index: CatalogIndex, input: PlanInput, selectio
       "stack-guard",
       {
         description: "Use before adding, removing or swapping any hosted service, SDK or host, and whenever someone asks whether two services work together or what they cost. Checks the change with StackWise and records it in the plan.",
-        tools: "Read, Grep, Glob, Edit, mcp__stackwise",
+        tools: `Read, Grep, Glob, Edit, ${mcpTools}`,
       },
       [
         `You keep ${name}'s stack honest. StackWise decides whether services work together, from sourced facts. You never decide that from memory.`,
@@ -146,7 +167,7 @@ export function buildProjectPack(index: CatalogIndex, input: PlanInput, selectio
       "setup-guide",
       {
         description: "Walks the person through SETUP.md one step at a time: creating accounts, finding keys and naming environment variables. Use at the start of the project and whenever a service is added.",
-        tools: "Read, Grep, Glob, Edit, mcp__stackwise",
+        tools: `Read, Grep, Glob, Edit, ${mcpTools}`,
       },
       [
         `You help set up the accounts ${name} needs, in the order SETUP.md lists them.`,
@@ -160,7 +181,7 @@ export function buildProjectPack(index: CatalogIndex, input: PlanInput, selectio
       "spec-reviewer",
       {
         description: "Reviews finished work before a task in TASKS.md is checked off: the rules in SPEC.md, the task's Done when list, secrets handling and the plan's checks.",
-        tools: "Read, Grep, Glob, Bash, mcp__stackwise",
+        tools: `Read, Grep, Glob, Bash, ${mcpTools}`,
       },
       [
         `You review changes to ${name}. Don't fix anything yourself; report what to change.`,
@@ -184,7 +205,7 @@ export function buildProjectPack(index: CatalogIndex, input: PlanInput, selectio
         agentName,
         {
           description: `Builds the ${def.label.toLowerCase()} part of ${name} with ${option.name}, following SPEC.md. Use for the "${def.label}" task in TASKS.md.`,
-          tools: "Read, Write, Edit, Grep, Glob, Bash, mcp__stackwise",
+          tools: `Read, Write, Edit, Grep, Glob, Bash, ${mcpTools}`,
         },
         [
           `You build one part of ${name}: ${def.label}, with ${option.name}. ${option.summary}`,
@@ -255,15 +276,12 @@ export function buildProjectPack(index: CatalogIndex, input: PlanInput, selectio
     ]),
   ];
 
-  const extra: SpecFile[] = mcpReady
-    ? [
-        {
-          name: ".mcp.json",
-          content: `${JSON.stringify({ mcpServers: { stackwise: options.mcpUrl ? { type: "http", url: options.mcpUrl } : { command: "pnpm", args: ["--silent", "--dir", options.stackwiseRoot!, "mcp"] } } }, null, 2)}\n`,
-        },
-        { name: ".claude/settings.json", content: `${JSON.stringify({ permissions: { allow: ["mcp__stackwise"] } }, null, 2)}\n` },
-      ]
-    : [];
+  const settings: SpecFile = { name: ".claude/settings.json", content: `${JSON.stringify({ permissions: { allow: [mcpTools] } }, null, 2)}\n` };
+  const extra: SpecFile[] = mcpEntry
+    ? [{ name: ".mcp.json", content: `${JSON.stringify({ mcpServers: { stackwise: mcpEntry } }, null, 2)}\n` }, settings]
+    : options.plugin
+      ? [settings]
+      : [];
 
   return [...files, tasks, planFile, ...extra, ...agents, ...skills];
 }

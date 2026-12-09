@@ -1,0 +1,12 @@
+{
+  "name": "stackwise",
+  "owner": { "name": "Michael Ku", "url": "https://github.com/Mikey-Ku" },
+  "metadata": { "description": "StackWise for Claude Code." },
+  "plugins": [
+    {
+      "name": "stackwise",
+      "source": "./plugin",
+      "description": "Checks your app's services against sourced compatibility facts while Claude builds: start a plan, check a change, and stop installs that break the stack."
+    }
+  ]
+}
