@@ -19,6 +19,7 @@
     "check:sources": "tsx --env-file-if-exists=.env.local scripts/check-sources.ts",
     "draft:option": "tsx --env-file-if-exists=.env.local scripts/draft-option.ts",
     "build:logos": "tsx scripts/build-logos.ts",
+    "build:plugin": "tsx scripts/build-plugin.ts",
     "stackwise": "tsx scripts/stackwise.ts",
     "app": "electron .",
     "app:build": "STACKWISE_STANDALONE=1 next build && node electron/pack.cjs && node electron/build.cjs"
@@ -41,6 +42,7 @@
     "@types/react-dom": "^19",
     "electron": "^44.9.3",
     "electron-builder": "^26.15.3",
+    "esbuild": "^0.28.2",
     "eslint": "^9",
     "eslint-config-next": "16.3.4",
     "simple-icons": "^16.31.0",
@@ -49,7 +51,9 @@
     "vitest": "^4.1.11"
   },
   "packageManager": "pnpm@12.3.4",
-  "engines": { "node": ">=22.9" },
+  "engines": {
+    "node": ">=22.9"
+  },
   "bin": {
     "stackwise": "bin/stackwise"
   },

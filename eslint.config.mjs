@@ -6,5 +6,6 @@ export default defineConfig([
   ...nextVitals,
   ...nextTs,
   // electron/ is the Mac app's main process: CommonJS by design, run by Electron rather than built by Next.
-  globalIgnores([".next/**", "out/**", "build/**", "release/**", "electron/**", "next-env.d.ts"]),
+  // plugin/server/stackwise.mjs is built by `pnpm build:plugin` from src/.
+  globalIgnores([".next/**", "out/**", "build/**", "release/**", "electron/**", "plugin/server/**", "next-env.d.ts"]),
 ]);

@@ -67,25 +67,63 @@ function markDarkLogos(logos: Record<string, Logo>, logoDir: string): Record<str
   return logos;
 }
 
-export function loadCatalog(dataDir = path.join(process.cwd(), "data")): Catalog {
+/** The catalog's files as parsed JSON, before validation: what `readRawCatalog` reads and a bundle embeds. */
+export interface RawCatalog {
+  learn?: unknown;
+  logos?: unknown;
+  slots: unknown;
+  facts: unknown;
+  needs: unknown;
+  planning: unknown;
+  capabilityRules: unknown;
+  productRules: unknown;
+  /** Option files by file name, in name order. */
+  options: Record<string, unknown>;
+}
+
+/** Reads /data into a `RawCatalog` without validating it. */
+export function readRawCatalog(dataDir = path.join(process.cwd(), "data")): RawCatalog {
   const file = (name: string) => readJson(path.join(dataDir, name));
   const optionDir = path.join(dataDir, "options");
   const learnPath = path.join(dataDir, "learn.json");
   const logosPath = path.join(dataDir, "logos.json");
-
   return {
-    learn: fs.existsSync(learnPath) ? parse(learnSchema, readJson(learnPath), "learn.json") : EMPTY_LEARN,
-    logos: fs.existsSync(logosPath) ? markDarkLogos(parse(z.record(z.string(), logoSchema), readJson(logosPath), "logos.json"), path.join(dataDir, "..", "public", "logos")) : {},
-    slots: parse(z.array(slotDefSchema), file("slots.json"), "slots.json"),
-    facts: parse(z.record(z.string(), factDefSchema), file("facts.json"), "facts.json"),
-    needs: parse(z.array(needSchema), file("needs.json"), "needs.json"),
-    planning: parse(planningSchema, file("planning.json"), "planning.json"),
-    capabilityRules: parse(z.array(capabilityRuleSchema), file("rules/capability.json"), "rules/capability.json"),
-    productRules: parse(z.array(productRuleSchema), file("rules/product.json"), "rules/product.json"),
-    options: fs
-      .readdirSync(optionDir)
-      .filter((name) => name.endsWith(".json"))
-      .sort()
-      .map((name) => parse(optionSchema, readJson(path.join(optionDir, name)), `options/${name}`)),
+    learn: fs.existsSync(learnPath) ? readJson(learnPath) : undefined,
+    logos: fs.existsSync(logosPath) ? readJson(logosPath) : undefined,
+    slots: file("slots.json"),
+    facts: file("facts.json"),
+    needs: file("needs.json"),
+    planning: file("planning.json"),
+    capabilityRules: file("rules/capability.json"),
+    productRules: file("rules/product.json"),
+    options: Object.fromEntries(
+      fs
+        .readdirSync(optionDir)
+        .filter((name) => name.endsWith(".json"))
+        .sort()
+        .map((name) => [name, readJson(path.join(optionDir, name))]),
+    ),
   };
+}
+
+/** Validates a `RawCatalog`. `logoDir`, when given, is where the logo files are, to mark dark marks. */
+export function parseCatalog(raw: RawCatalog, logoDir?: string): Catalog {
+  const logos = raw.logos === undefined ? {} : parse(z.record(z.string(), logoSchema), raw.logos, "logos.json");
+  return {
+    learn: raw.learn === undefined ? EMPTY_LEARN : parse(learnSchema, raw.learn, "learn.json"),
+    logos: logoDir ? markDarkLogos(logos, logoDir) : logos,
+    slots: parse(z.array(slotDefSchema), raw.slots, "slots.json"),
+    facts: parse(z.record(z.string(), factDefSchema), raw.facts, "facts.json"),
+    needs: parse(z.array(needSchema), raw.needs, "needs.json"),
+    planning: parse(planningSchema, raw.planning, "planning.json"),
+    capabilityRules: parse(z.array(capabilityRuleSchema), raw.capabilityRules, "rules/capability.json"),
+    productRules: parse(z.array(productRuleSchema), raw.productRules, "rules/product.json"),
+    options: Object.keys(raw.options)
+      .sort()
+      .map((name) => parse(optionSchema, raw.options[name], `options/${name}`)),
+  };
+}
+
+export function loadCatalog(dataDir = path.join(process.cwd(), "data")): Catalog {
+  return parseCatalog(readRawCatalog(dataDir), path.join(dataDir, "..", "public", "logos"));
 }
