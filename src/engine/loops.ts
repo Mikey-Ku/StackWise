@@ -117,6 +117,6 @@ export function loopPrompt(index: CatalogIndex, plan: SharedPlan, tasks: BuildTa
     brief,
     ...(lessons.length ? ["", "What earlier runs on this kind of work learned (advice, not rules; the plan and the checks win):", ...lessons.map((l) => `- ${l}`)] : []),
     "",
-    `Nobody is watching this session. Don't ask questions: decide, and say what you decided at the end. When you finish, StackWise runs ${checks}; if one fails you'll be sent back with its output. Commit your work with a short message when the checks pass. Production deploys and remote database changes are held for the person, so leave them out.`,
+    `Nobody is watching this session. Don't ask questions: decide, and say what you decided at the end. When you finish, StackWise runs ${checks}; if one fails you'll be sent back with its output. Commit your work with a short message when the checks pass. If something cost you real effort that the next agent on this service would hit too, save it with record_lesson. Production deploys and remote database changes are held for the person, so leave them out.`,
   ].join("\n");
 }

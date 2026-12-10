@@ -6,6 +6,9 @@ import { PLAN_FILE } from "@/engine/names";
 import { planReport } from "@/engine/planops";
 import { doneChecks, failReason, fingerprint, MAX_RETURNS, readState, runChecks, saveState, sessionChanged, type CheckRun, type Runner } from "./done";
 import { projectPlanFileSchema, type ProjectPlanFile } from "./registry";
+import { selectLessons, lessonLine, type Lesson } from "@/engine/lessons";
+import { stackwiseHome } from "@/local/home";
+import { appendOutcome, creditOutcome, planScope, readLessons } from "@/local/memory";
 
 /**
  * The plugin's hooks. Each reads Claude Code's hook input from stdin and only acts in a project
@@ -87,8 +90,8 @@ export function decideEdit(index: CatalogIndex, input: HookInput, projectDir: st
   return JSON.stringify({ decision: "block", reason });
 }
 
-/** The plan summary Claude sees when a session starts in a StackWise project. */
-export function sessionContext(index: CatalogIndex, file: ProjectPlanFile): string {
+/** The plan summary Claude sees when a session starts in a StackWise project, with the lessons it's handed. */
+export function sessionContext(index: CatalogIndex, file: ProjectPlanFile, lessons: Lesson[] = []): string {
   const report = planReport(index, file.plan, undefined, "summary");
   const stack = report.stack.map((p) => `${p.part}: ${p.option}${p.picked_by === "you" ? " (picked by the person)" : ""}`).join("; ");
   const problems = report.checks.filter((c) => c.level === "blocked" || c.level === "missing");
@@ -96,22 +99,31 @@ export function sessionContext(index: CatalogIndex, file: ProjectPlanFile): stri
     `This project follows a StackWise plan for ${report.app} (${PLAN_FILE}).`,
     stack ? `Stack: ${stack}.` : "The plan has no parts yet.",
     problems.length ? `Open problems: ${problems.map((p) => p.title).join("; ")}.` : "The rules found nothing blocking.",
-    "Installs are checked against the plan before they run, and production deploys wait for the person. Before swapping a service, run check_stack; record a change with update_plan. When you finish, the project's checks run, and you'll be sent back if one fails.",
+    "Installs are checked against the plan before they run, and production deploys wait for the person. Before swapping a service, run check_stack; record a change with update_plan; before setting up or deploying to a service, get_playbook has what earlier agents learned. When you finish, the project's checks run, and you'll be sent back if one fails.",
+    ...(lessons.length ? [`Lessons from earlier agents on this stack (advice, not rules): ${lessons.map((l) => lessonLine(l)).join(" | ")}`] : []),
   ].join(" ");
 }
 
-/** Saves where the files stand, for the done check, and returns the plan summary for Claude. */
-export function startOutput(index: CatalogIndex, projectDir: string | undefined, read: Read = readText, session?: string, save: (dir: string, session: string) => void = recordStart): string {
+/** Saves where the files stand and the lessons handed out, for the done check, and returns the plan summary for Claude. */
+export function startOutput(
+  index: CatalogIndex,
+  projectDir: string | undefined,
+  read: Read = readText,
+  session?: string,
+  save: (dir: string, session: string, lessons: string[]) => void = recordStart,
+  memoryHome: string | null = stackwiseHome(),
+): string {
   const file = readPlanFile(projectDir, read);
   if (!file || !projectDir) return "";
-  if (session) save(projectDir, session);
-  return JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: sessionContext(index, file) } });
+  const lessons = memoryHome ? selectLessons(readLessons(memoryHome), planScope(index, file.plan)) : [];
+  if (session) save(projectDir, session, lessons.map((l) => l.id));
+  return JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: sessionContext(index, file, lessons) } });
 }
 
-function recordStart(dir: string, session: string) {
+function recordStart(dir: string, session: string, lessons: string[]) {
   const state = readState(dir, session);
-  // A resumed or compacted session keeps the fingerprint it started with.
-  if (!state.start) saveState(dir, { ...state, start: fingerprint(dir) });
+  // A resumed or compacted session keeps the fingerprint and lessons it started with.
+  if (!state.start) saveState(dir, { ...state, start: fingerprint(dir), lessons });
 }
 
 export interface DoneDeps {
@@ -121,13 +133,41 @@ export interface DoneDeps {
   run?: Runner;
   state?: (dir: string, session: string) => ReturnType<typeof readState>;
   save?: (dir: string, state: ReturnType<typeof readState>) => void;
+  /** Where memory lives; null leaves it alone. */
+  memoryHome?: string | null;
+  index?: CatalogIndex;
+}
+
+/** The session's outcome, once: its lessons get the credit or the blame, and the outcome is logged. */
+function remember(deps: DoneDeps, state: ReturnType<typeof readState>, plan: ProjectPlanFile, passed: boolean, runs: CheckRun[]): ReturnType<typeof readState> {
+  const home = deps.memoryHome === undefined ? stackwiseHome() : deps.memoryHome;
+  if (!home || state.credited) return state;
+  try {
+    creditOutcome(home, state.lessons ?? [], passed, `session:${state.session}`);
+    const failed = runs.find((r) => !r.ok);
+    appendOutcome(home, {
+      at: new Date().toISOString(),
+      run: `session:${state.session}`,
+      planId: plan.id,
+      task: "session",
+      slot: "",
+      options: deps.index ? planScope(deps.index, plan.plan).options : [],
+      passed,
+      ...(failed ? { error: `\`${failed.command}\` failed.` } : {}),
+      lessons: state.lessons ?? [],
+    });
+  } catch (error) {
+    console.error(`StackWise memory skipped: ${(error as Error).message}`);
+  }
+  return { ...state, credited: true };
 }
 
 /** The Stop hook: runs the checks and blocks the stop while one fails, at most MAX_RETURNS times a session. */
 export function decideDone(input: HookInput, projectDir: string | undefined, deps: DoneDeps = {}): { output: string; runs: CheckRun[] } {
   const dir = projectDir ?? input.cwd;
   const none = { output: "", runs: [] };
-  if (!dir || !readPlanFile(dir, deps.read)) return none;
+  const plan = dir ? readPlanFile(dir, deps.read) : null;
+  if (!dir || !plan) return none;
   const checks = doneChecks(dir, deps.env, deps.read);
   if (!checks.length) return none;
   const session = input.session_id ?? "unknown";
@@ -137,10 +177,12 @@ export function decideDone(input: HookInput, projectDir: string | undefined, dep
   const save = deps.save ?? saveState;
   const runs = runChecks(checks, dir, deps.run);
   if (runs.every((r) => r.ok)) {
-    if (so) save(dir, { ...state, returns: 0 });
+    const next = remember(deps, state, plan, true, runs);
+    if (so || next !== state) save(dir, { ...next, returns: 0 });
     return { output: "", runs };
   }
   if (so >= MAX_RETURNS) {
+    save(dir, remember(deps, state, plan, false, runs));
     const failed = runs.find((r) => !r.ok)!;
     return { output: JSON.stringify({ systemMessage: `StackWise's done check still fails (\`${failed.command}\`) after ${MAX_RETURNS} returns; stopping anyway so you can look.` }), runs };
   }
@@ -159,7 +201,7 @@ export async function runHook(index: () => CatalogIndex, event: HookEvent = "gua
     const input = await readStdin();
     const dir = process.env.CLAUDE_PROJECT_DIR;
     const out =
-      event === "guard" ? hookOutput(decideHook(index(), input, dir)) : event === "edit" ? decideEdit(index(), input, dir) : event === "start" ? startOutput(index(), dir ?? input.cwd, undefined, input.session_id) : decideDone(input, dir).output;
+      event === "guard" ? hookOutput(decideHook(index(), input, dir)) : event === "edit" ? decideEdit(index(), input, dir) : event === "start" ? startOutput(index(), dir ?? input.cwd, undefined, input.session_id) : decideDone(input, dir, { index: index() }).output;
     if (out) process.stdout.write(`${out}\n`);
   } catch (error) {
     console.error(`StackWise ${event} hook skipped: ${(error as Error).message}`);

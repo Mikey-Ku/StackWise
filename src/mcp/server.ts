@@ -48,6 +48,9 @@ import { NEVER_REPLACE } from "./localfiles";
 import { writeProjectFolder } from "./writeproject";
 import { PLAN_FILE } from "@/engine/names";
 import { checkLoop, defaultLoop, loopId, planTasks, waves } from "@/engine/loops";
+import { heldOn } from "@/engine/guard";
+import { LessonError, lessonLine, passRate, selectLessons, tries } from "@/engine/lessons";
+import { readLessons, readOutcomes, saveLesson, serviceRecord } from "@/local/memory";
 import { LOOP_ID, LOOP_MODELS, loopSchema } from "@/engine/share";
 
 /**
@@ -519,6 +522,69 @@ export function createStackWiseServer(ctx: McpContext): McpServer {
       const problem = ctx.startProjectPlan(saved);
       if (problem) return fail(problem);
       return json({ plan_id: saved.id, file: PLAN_FILE, plan: planReport(index, saved.plan, rec, "summary") });
+    },
+  );
+
+  server.registerTool(
+    "record_lesson",
+    {
+      title: "Save a lesson for the next agent",
+      description:
+        "Save one thing you learned the hard way, for the next agent that works with the same service or part: a fix that wasn't obvious, a setting that has to come first, an error message and what it really meant. One sentence or two, under 300 characters, about services by option id (as check_stack and get_option use them) or parts by slot. " +
+        "StackWise hands the best lessons to later agents and keeps score: a lesson that comes with passing checks rises, one that keeps coming with failures is retired. Lessons are advice; they never change a verdict. If you think one of StackWise's facts is wrong, say which in disputes_fact: the person reviews it, and the lesson isn't handed out until then. Don't save what the plan or the setup steps already say.",
+      inputSchema: {
+        text: z.string().min(12).max(300),
+        options: z.array(z.string().max(80)).max(8).optional().describe("Option ids it's about."),
+        slots: z.array(z.enum(SLOT_IDS)).max(8).optional().describe("Parts it's about, for a lesson about a kind of service."),
+        disputes_fact: z.object({ option: z.string().max(80), fact: z.string().max(80) }).optional(),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+    },
+    async ({ text, options, slots, disputes_fact }) => {
+      const index = ctx.index();
+      const unknown = (options ?? []).filter((id) => !index.optionsById.has(id));
+      if (unknown.length) return fail(`StackWise doesn't know ${unknown.map((u) => `"${u}"`).join(", ")}.${nearest(unknown[0], [...index.optionsById.keys()]).length ? ` Did you mean ${nearest(unknown[0], [...index.optionsById.keys()]).map((g) => `"${g}"`).join(" or ")}?` : ""}`);
+      if (disputes_fact && !index.optionsById.has(disputes_fact.option)) return fail(`StackWise doesn't know "${disputes_fact.option}".`);
+      try {
+        const { lesson, added } = saveLesson(ctx.registry.dir, { text, options, slots, source: "agent", ...(disputes_fact ? { disputes: disputes_fact } : {}) });
+        return json({ lesson_id: lesson.id, added, ...(added ? {} : { message: "An agent already saved this lesson; it's kept once." }), ...(lesson.disputes ? { note: "It disputes a fact, so it waits for the person's review before agents get it." } : {}) });
+      } catch (error) {
+        if (error instanceof LessonError) return fail(error.message);
+        throw error;
+      }
+    },
+  );
+
+  server.registerTool(
+    "get_playbook",
+    {
+      title: "Get the playbook for a service",
+      description:
+        "Everything StackWise knows about working with one service, for an agent about to set it up or deploy to it: the sourced setup steps and the variables each needs, what StackWise's guard holds for the person on it (production deploys, remote database changes), the lessons earlier agents saved with their track record, and how tasks on it have gone (tasks, passed, average turns and cost, the last error). Use it before touching a host or a service you haven't set up in this project.",
+      inputSchema: { option: z.string().max(80).describe("An option id, like \"vercel\" or \"supabase-db\".") },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ option }) => {
+      const index = ctx.index();
+      const found = index.optionsById.get(option);
+      if (!found) {
+        const guesses = nearest(option, [...index.optionsById.keys()]);
+        return fail(`StackWise doesn't know "${option}".${guesses.length ? ` Did you mean ${guesses.map((g) => `"${g}"`).join(" or ")}?` : ""}`);
+      }
+      const lessons = readLessons(ctx.registry.dir);
+      const chosen = selectLessons(lessons, { options: [option], slots: [] }, 10);
+      const waiting = lessons.filter((l) => l.disputes?.option === option);
+      return json({
+        option: found.id,
+        name: found.name,
+        parts: found.slots,
+        setup: found.setup.map((s) => ({ step: s.step, ...(s.env.length ? { env: s.env } : {}), source: s.source })),
+        ...(found.builder_notes.length ? { notes: found.builder_notes } : {}),
+        held_for_the_person: heldOn(found.name),
+        lessons: chosen.map((l) => ({ id: l.id, text: lessonLine(l), tried: tries(l), pass_rate: Math.round(passRate(l) * 100) / 100 })),
+        ...(waiting.length ? { disputed_facts_waiting_for_review: waiting.map((l) => ({ fact: l.disputes!.fact, says: l.text })) } : {}),
+        track_record: serviceRecord(readOutcomes(ctx.registry.dir), option),
+      });
     },
   );
 
