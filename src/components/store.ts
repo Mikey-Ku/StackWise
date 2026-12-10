@@ -168,6 +168,9 @@ export type PlanAction =
   /** Drawing, relabeling or removing a line between two things. Undoable. */
   | { type: "setLink"; id: string; link: PlanLink }
   | { type: "removeLink"; id: string }
+  /** Adding or changing an agent loop (src/engine/loops.ts). Undoable. */
+  | { type: "setLoop"; id: string; loop: Loop }
+  | { type: "removeLoop"; id: string }
   /** Start from a kind of app: its answers become guesses to confirm, and it may pick a phone toolkit. */
   | { type: "applyTemplate"; label: string; description: string; answers: Record<string, Answer>; pinned?: Selection }
   | { type: "resetPlan" };
@@ -187,7 +190,7 @@ export type StoreAction =
   | { type: "redo" };
 
 /** Changes worth undoing: the ones that change the plan, not typing or checking boxes. */
-const UNDOABLE = new Set<StoreAction["type"]>(["applyPrefill", "answer", "setSize", "setPriority", "confirmAll", "place", "clearSlot", "autoPick", "useNote", "useSwap", "loadExample", "applyTemplate", "resetPlan", "setCustom", "removeCustom", "setExtra", "removeExtra", "setLink", "removeLink"]);
+const UNDOABLE = new Set<StoreAction["type"]>(["applyPrefill", "answer", "setSize", "setPriority", "confirmAll", "place", "clearSlot", "autoPick", "useNote", "useSwap", "loadExample", "applyTemplate", "resetPlan", "setCustom", "removeCustom", "setExtra", "removeExtra", "setLink", "removeLink", "setLoop", "removeLoop"]);
 const HISTORY_LIMIT = 50;
 
 export function blankPlan(id: string, now: string): PlanState {
@@ -433,6 +436,15 @@ function reducePlan(plan: PlanState, action: PlanAction): PlanState {
       delete links[action.id];
       return { ...plan, links };
     }
+    case "setLoop":
+      return { ...plan, loops: { ...plan.loops, [action.id]: action.loop } };
+    case "removeLoop": {
+      const loops = { ...plan.loops };
+      delete loops[action.id];
+      const next: PlanState = { ...plan, loops };
+      if (!Object.keys(loops).length) delete next.loops;
+      return next;
+    }
     case "loadExample":
       return { ...blankPlan(plan.id, plan.createdAt), appName: action.appName, description: action.description };
     case "applyTemplate": {
@@ -492,6 +504,7 @@ export function reduce(history: History, action: StoreAction, now = new Date().t
         custom: action.plan.custom ?? {},
         extras: action.plan.extras ?? {},
         links: action.plan.links ?? {},
+        ...(action.plan.loops ? { loops: action.plan.loops } : {}),
         step: "plan",
       };
       return { store: { ...withPlan(store, plan), activeId: action.id, order: [action.id, ...store.order] }, past: [], future: [] };
