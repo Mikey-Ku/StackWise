@@ -39,6 +39,16 @@ A blocked loop doesn't run. `waves` orders the tasks: each wave holds the tasks 
 
 Runs are kept in `~/.stackwise/runs/<id>.json` (status, cost, each task's status, turns, cost, last activity, Claude's closing words, the checks), with Claude's raw stream in `<id>.log.jsonl`. A run left "running" by a StackWise that quit shows as stopped.
 
+## In the app
+
+The Loops panel in the dock (with advanced tools on, or once the plan has a folder or a loop) lists the plan's loops. **New loop** starts from every build task, the project's own checks, one at a time. Editing one: name, goal, the tasks (the build plan's, in its order), checks one per line, max turns, a budget in dollars, the parallel switch and the model. What `checkLoop` finds shows under it as you type (blocked in red, warnings in amber, each with its fix), then the order the tasks run in, wave by wave. Changes are undoable like other plan changes; a field that doesn't fit (a budget under $0.05, say) is marked and isn't saved.
+
+**Run** stays off while something is blocked, while the plan has no project folder ("Link the project folder in the Project panel first"), or while a run is going. It asks once, with the money in the sentence ("Runs Claude Code on ~/Projects/app, up to $5.00", or that there's no budget), saves the plan to disk (the server reads the loop from `~/.stackwise/plans`), and starts. The run shows at the top of the panel, checked every 1.5 seconds: its status, the cost against the budget, each task with its last action, turns, cost, its error or what Claude said (folded) and any failed check's output, and the note when parallel was turned off. Stop ends it. Past runs are listed below; click one to see it.
+
+On the canvas the part each running task belongs to gets a pulsing ring, and a moment of green or red when its task passes or fails. The cards read this through context (`RunCardsContext` in `useLoopRuns.ts`), so polling never rebuilds the nodes.
+
+To try it without spending anything, start StackWise with `STACKWISE_CLAUDE_BIN` set to a fake `claude` (like the one in `src/local/runner.test.ts`) and a throwaway `STACKWISE_HOME`.
+
 ## The API
 
 - `GET /api/runs?plan=<id>`: a plan's runs, newest first. `GET /api/runs?id=<run>`: one run.

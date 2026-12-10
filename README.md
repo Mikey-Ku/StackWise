@@ -105,7 +105,7 @@ The tool reference, with an example call and response for each tool, is in [docs
 
 ### Agent loops
 
-A loop is part of the plan: a goal, the build tasks it covers, the commands that prove it's done, a budget and a turn limit. StackWise checks it by plain rules (tasks that exist, what each needs first, no check that deploys) and runs it by starting headless Claude Code for each task, in order or, for tasks that don't depend on each other, at the same time in git worktrees. A task passes only when StackWise's own run of the checks passes, not when the agent says so. Claude can set loops up with `design_loop`; running one is your call. See [docs/LOOPS.md](docs/LOOPS.md).
+A loop is part of the plan: a goal, the build tasks it covers, the commands that prove it's done, a budget and a turn limit. StackWise checks it by plain rules (tasks that exist, what each needs first, no check that deploys) and runs it by starting headless Claude Code for each task, in order or, for tasks that don't depend on each other, at the same time in git worktrees. A task passes only when StackWise's own run of the checks passes, not when the agent says so. Claude can set loops up with `design_loop`; running one is your call, from the Loops panel in the dock, which shows the loop's problems and order as you edit it and each task live while it runs. See [docs/LOOPS.md](docs/LOOPS.md).
 
 ### The Claude Code plugin
 

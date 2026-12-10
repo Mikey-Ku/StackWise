@@ -27,6 +27,12 @@ function pluginDir(): string | null {
   return fs.existsSync(path.join(dir, ".claude-plugin", "plugin.json")) ? dir : null;
 }
 
+/** `STACKWISE_CLAUDE_BIN` swaps the `claude` program, so the app can be tried against a fake that spends nothing. */
+function claudeBin(): { claudeBin?: string } {
+  const bin = process.env.STACKWISE_CLAUDE_BIN?.trim();
+  return bin ? { claudeBin: bin } : {};
+}
+
 export function GET(request: Request) {
   const blocked = localOnly(request);
   if (blocked) return blocked;
@@ -68,7 +74,7 @@ export async function POST(request: Request) {
 
   const index = indexCatalog(loadCatalog());
   try {
-    const run = startRun({ home: stackwiseHome(), index, planId, plan: record.plan, tasks: planTasks(index, record.plan), loopId, loop, projectDir: resolved.path, pluginDir: pluginDir() });
+    const run = startRun({ home: stackwiseHome(), index, planId, plan: record.plan, tasks: planTasks(index, record.plan), loopId, loop, projectDir: resolved.path, pluginDir: pluginDir(), ...claudeBin() });
     return Response.json({ run });
   } catch (error) {
     return Response.json({ error: (error as Error).message }, { status: 409 });
