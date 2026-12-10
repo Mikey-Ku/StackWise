@@ -1,16 +1,27 @@
 {
-  "description": "Before Claude installs a package, StackWise checks the service behind it against the project's stackwise.plan.json. It stops an install only when the rules block that service or it would replace one the plan picked.",
+  "description": "StackWise's hooks act only in a project with a stackwise.plan.json. Before a Bash command: stop installs the plan's rules block or that would replace a picked service, and hold production deploys for the person. After package.json is edited: the same install check. When Claude finishes: run the project's checks and send it back while one fails (3 times at most). When a session starts: a short summary of the plan.",
   "hooks": {
     "PreToolUse": [
       {
         "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/server/stackwise.mjs\" guard",
-            "timeout": 15
-          }
-        ]
+        "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/server/stackwise.mjs\" guard", "timeout": 15 }]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/server/stackwise.mjs\" edit", "timeout": 15 }]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/server/stackwise.mjs\" done", "timeout": 900 }]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/server/stackwise.mjs\" start", "timeout": 15 }]
       }
     ]
   }
