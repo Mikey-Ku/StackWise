@@ -212,6 +212,8 @@ const slug = (id: string) =>
 
 /** Starts a run and returns its record at once; the run goes on in the background. */
 export function startRun(options: RunOptions): RunRecord {
+  const busy = [...LIVE_RUNS.values()].find((r) => path.resolve(r.record.projectDir) === path.resolve(options.projectDir));
+  if (busy) throw new Error(`A loop (${busy.record.loopName}) is already running on this project. Stop it or wait for it to finish.`);
   const blocked = checkLoop(options.tasks, options.loop).filter((p) => p.level === "blocked");
   if (blocked.length) throw new Error(`The loop can't run: ${blocked.map((p) => p.title).join(" ")}`);
   if (!fs.existsSync(path.join(options.projectDir, PLAN_FILE))) throw new Error(`The project has no ${PLAN_FILE}, so the plugin's hooks wouldn't know the plan. Save the plan to the project first.`);
@@ -396,7 +398,7 @@ function runTask(
       // The outcome is the checks', run by StackWise itself, not the agent's word.
       const checks = runChecks(doneChecks(cwd, { ...env, STACKWISE_DONE_CHECK: undefined }), cwd, options.checkRunner);
       const passed = result.ok && checks.every((c) => c.ok);
-      const error = !result.ok ? `Claude Code stopped: ${result.text ?? "error"}.` : passed ? undefined : `\`${checks.find((c) => !c.ok)!.command}\` still fails.`;
+      const error = !result.ok ? `Claude Code stopped: ${(result.text ?? "error").trim().replace(/[.!?]+$/, "")}.` : passed ? undefined : `\`${checks.find((c) => !c.ok)!.command}\` still fails.`;
       update(task.id, { ...base, status: passed ? "passed" : "failed", checks, ...(error ? { error } : {}) });
       options.hooks?.onTaskDone?.({ run: record, task: record.tasks[task.id], buildTask: task, lessonsUsed: lessons.ids });
       resolve(passed);

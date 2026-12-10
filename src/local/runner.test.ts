@@ -157,6 +157,13 @@ describe("a run", () => {
     expect(Object.values(done.tasks).map((t) => t.status)).toEqual(["stopped", "stopped", "stopped"]);
   });
 
+  it("refuses a second run on a project while one is going", async () => {
+    const run = startRun(options({}, { FAKE_SLEEP: "1" }));
+    expect(() => startRun(options())).toThrow("is already running on this project");
+    stopRun(options().home, run.id);
+    await runDone(run.id);
+  });
+
   it("refuses a loop with a blocking problem, or a project without its plan file", () => {
     expect(() => startRun(options({ loop: loop({ tasks: [] }) }))).toThrow("The loop can't run");
     fs.rmSync(path.join(options().projectDir, "stackwise.plan.json"));
