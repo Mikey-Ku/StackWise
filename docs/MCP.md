@@ -256,6 +256,10 @@ Gives a project folder with no `stackwise.plan.json` its first plan: `app_name`,
  "plan": {"app": "Fade", "verdict": "warning", "stack": ["framework: Next.js", "hosting: Vercel", "database: Supabase", "login: Supabase Auth"], "...": "as get_plan's summary"}}
 ```
 
+### `design_loop`
+
+Adds, changes or removes an agent loop in the shared plan (docs/LOOPS.md): `name`, `goal`, `tasks` (ids from `get_build_plan`), `checks`, `max_turns`, `budget_usd`, `parallel`, `model`. Leave out `loop_id` to add one; `remove: true` with `loop_id` deletes it. Returns the loop, its problems (blocked or warning, by plain rules) and the waves it would run in. It never starts a run: that's the person's call, from StackWise.
+
 ### `update_plan`
 
 Changes the shared plan. `note` (required: why, shown with the change in StackWise), and any of `app_name`, `description`, `features`, `answers`, `parts`, `size`, `priority`, `builder`, `notes`, `custom`, `extras`, `links`, `plan_id?`, `detail?` (`"diff"`, the default, returns only what changed; `"summary"` or `"full"` return the plan as `get_plan` does).

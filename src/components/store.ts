@@ -1,4 +1,4 @@
-import { NOTE_MAX, type Answer, type CustomPart, type Extra, type Note, type PlanLink, type PriorityId, type Selection, type SharedPlan, type SizeId, type SlotId } from "@/engine";
+import { NOTE_MAX, type Answer, type CustomPart, type Extra, type Loop, type Note, type PlanLink, type PriorityId, type Selection, type SharedPlan, type SizeId, type SlotId } from "@/engine";
 import type { Message } from "@/mcp/registry";
 import { agentName } from "@/mcp/pairing";
 import type { ClaudeActivity } from "./usePairing";
@@ -99,6 +99,8 @@ export interface PlanState {
   extras: Record<string, Extra>;
   /** Lines between things in the plan, by "<from>><to>". */
   links: Record<string, PlanLink>;
+  /** Agent loops, by "loop-<name>" (src/engine/loops.ts). Shared, and set up by Claude with design_loop too. */
+  loops?: Record<string, Loop>;
   /** The conversation about this plan. Only in this browser: the notes are what's kept. */
   chat: ChatTurn[];
   /** Earlier conversations, newest first, from New chat. */
@@ -512,6 +514,7 @@ export function reduce(history: History, action: StoreAction, now = new Date().t
         custom: action.plan.custom ?? {},
         extras: action.plan.extras ?? {},
         links: action.plan.links ?? {},
+        ...(action.plan.loops ? { loops: action.plan.loops } : {}),
         guesses,
         // Claude's answers count as confirmed, so show the plan rather than a preview.
         step: Object.keys(action.plan.answers).length > 0 ? "plan" : target.step,
@@ -555,6 +558,7 @@ export function toSharedPlan(plan: PlanState): SharedPlan {
     ...(Object.keys(plan.custom).length ? { custom: plan.custom } : {}),
     ...(Object.keys(plan.extras).length ? { extras: plan.extras } : {}),
     ...(Object.keys(plan.links).length ? { links: plan.links } : {}),
+    ...(plan.loops && Object.keys(plan.loops).length ? { loops: plan.loops } : {}),
   };
 }
 

@@ -47,6 +47,8 @@ import { MESSAGE_MAX, type PlanRecord, type Registry } from "./registry";
 import { NEVER_REPLACE } from "./localfiles";
 import { writeProjectFolder } from "./writeproject";
 import { PLAN_FILE } from "@/engine/names";
+import { checkLoop, defaultLoop, loopId, planTasks, waves } from "@/engine/loops";
+import { LOOP_ID, LOOP_MODELS, loopSchema } from "@/engine/share";
 
 /**
  * StackWise's MCP server. Every tool calls the same engine the planner uses, so Claude asks
@@ -517,6 +519,66 @@ export function createStackWiseServer(ctx: McpContext): McpServer {
       const problem = ctx.startProjectPlan(saved);
       if (problem) return fail(problem);
       return json({ plan_id: saved.id, file: PLAN_FILE, plan: planReport(index, saved.plan, rec, "summary") });
+    },
+  );
+
+  server.registerTool(
+    "design_loop",
+    {
+      title: "Set up an agent loop",
+      description:
+        "Add, change or remove an agent loop in the shared plan: a goal, the build tasks it covers (ids from get_build_plan), the commands that prove it's done, and its limits (turns per task, a budget in dollars, whether independent tasks run at once in git worktrees). " +
+        "StackWise checks the loop by plain rules (tasks that exist, what each needs first, no check that deploys, a budget) and returns its problems and the waves it would run in. Running a loop is the person's call, from StackWise; this tool never starts one. " +
+        "Leave out loop_id to add a loop; pass remove: true with loop_id to delete one. Leave out checks to use the project's own typecheck, lint and test scripts.",
+      inputSchema: {
+        plan_id: planIdSchema,
+        loop_id: z.string().regex(LOOP_ID).optional().describe('An existing loop\'s id, like "loop-build-the-app".'),
+        remove: z.boolean().optional(),
+        name: z.string().min(1).max(80).optional(),
+        goal: z.string().max(2000).optional(),
+        tasks: z.array(z.string().max(200)).max(60).optional().describe("Build task ids; StackWise orders them by what each needs first."),
+        checks: z.array(z.string().min(1).max(300)).max(10).optional(),
+        max_turns: z.number().int().min(1).max(200).optional(),
+        budget_usd: z.number().min(0.05).max(500).optional(),
+        parallel: z.boolean().optional(),
+        model: z.enum(LOOP_MODELS).optional(),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
+    },
+    async ({ plan_id, loop_id, remove, name, goal, tasks: taskIds, checks, max_turns, budget_usd, parallel, model }) => {
+      const record = sharedPlan(plan_id);
+      if (typeof record === "string") return fail(record);
+      const index = ctx.index();
+      const loops = { ...(record.plan.loops ?? {}) };
+      const current = loop_id ? loops[loop_id] : undefined;
+      if (loop_id && !current) return fail(`There's no loop "${loop_id}". Loops: ${Object.keys(loops).join(", ") || "none yet"}. Leave out loop_id to add one.`);
+      const tasks = planTasks(index, record.plan);
+      if (remove) {
+        if (!loop_id) return fail("Pass the loop_id to remove.");
+        delete loops[loop_id];
+        const saved = ctx.registry.savePlan(record.id, { ...record.plan, loops }, "claude", { tool: "design_loop", summary: `Removed the loop ${current!.name}`, changes: [`loop ${loop_id} removed`] });
+        ctx.afterSave?.(saved);
+        return json({ plan_id: saved.id, version: saved.version, removed: loop_id });
+      }
+      const base = current ?? defaultLoop(tasks);
+      const draft = loopSchema.safeParse({
+        ...base,
+        ...(name !== undefined ? { name } : {}),
+        ...(goal !== undefined ? { goal } : {}),
+        ...(taskIds !== undefined ? { tasks: taskIds } : {}),
+        ...(checks !== undefined ? { checks } : {}),
+        ...(max_turns !== undefined ? { maxTurns: max_turns } : {}),
+        ...(budget_usd !== undefined ? { budgetUsd: budget_usd } : {}),
+        ...(parallel !== undefined ? { parallel } : {}),
+        ...(model !== undefined ? { model } : {}),
+      });
+      if (!draft.success) return fail(`That loop isn't valid: ${draft.error.issues.map((i) => i.message).join("; ")}`);
+      if (!current && Object.keys(loops).length >= 12) return fail("A plan holds 12 loops at most. Change or remove one.");
+      const id = loop_id ?? loopId(draft.data.name, Object.keys(loops));
+      loops[id] = draft.data;
+      const saved = ctx.registry.savePlan(record.id, { ...record.plan, loops }, "claude", { tool: "design_loop", summary: `${current ? "Changed" : "Added"} the loop ${draft.data.name}`, changes: [`loop ${id} ${current ? "changed" : "added"}`] });
+      ctx.afterSave?.(saved);
+      return json({ plan_id: saved.id, version: saved.version, loop_id: id, loop: draft.data, problems: checkLoop(tasks, draft.data), waves: waves(tasks, draft.data) });
     },
   );
 
