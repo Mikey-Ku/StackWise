@@ -309,7 +309,7 @@ async function drive(options: RunOptions, live: { record: RunRecord; children: S
         const merged = git(options.projectDir, ["merge", "--no-ff", "-m", `StackWise loop ${record.loopName}: ${record.tasks[taskId].title}`, branch]);
         if (merged.status !== 0) {
           git(options.projectDir, ["merge", "--abort"]);
-          update(taskId, { status: "failed", error: `Its branch ${branch} didn't merge cleanly into the project; it's kept for you to merge.` });
+          update(taskId, { status: "failed", error: `Its branch ${branch} didn't merge cleanly into the project; it's kept for you to merge. (${(merged.stderr || merged.stdout).trim().split("\n")[0]})` });
           failed = true;
           break;
         }

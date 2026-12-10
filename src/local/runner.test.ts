@@ -45,7 +45,12 @@ const calls = () =>
     .map((l) => JSON.parse(l) as { id: string; cwd: string; prompt: string; args: string[] });
 const sh = (cwd: string, cmd: string) => spawnSync(cmd, { cwd, shell: true, encoding: "utf8" });
 
+const GIT_IDENTITY = ["GIT_AUTHOR_NAME", "GIT_COMMITTER_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_EMAIL"] as const;
+
 beforeEach(() => {
+  // The runner's merges commit; a CI machine has no git identity of its own.
+  process.env.GIT_AUTHOR_NAME = process.env.GIT_COMMITTER_NAME = "t";
+  process.env.GIT_AUTHOR_EMAIL = process.env.GIT_COMMITTER_EMAIL = "t@t";
   root = fs.mkdtempSync(path.join(os.tmpdir(), "sw-runner-"));
   const project = path.join(root, "project");
   fs.mkdirSync(project);
@@ -71,7 +76,10 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
+afterEach(() => {
+  for (const name of GIT_IDENTITY) delete process.env[name];
+  fs.rmSync(root, { recursive: true, force: true });
+});
 
 describe("the arguments and events", () => {
   it("runs Claude headless with the loop's limits, the plugin and a narrow tool list", () => {
