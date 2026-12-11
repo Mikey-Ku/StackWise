@@ -3684,3 +3684,403 @@ html[data-desktop] .ws-ask__top {
 .is-exporting .ws-zone__label {
   background: none;
 }
+
+/* The Loops panel: the plan's agent loops, one edited in place, its problems and order, and runs. */
+.ws-loops__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.ws-loops__empty .mk-btn,
+.ws-loop__run .mk-btn,
+.ws-run__top .mk-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ws-loops__list,
+.ws-loops__runs,
+.ws-loop__tasks,
+.ws-loop__problems,
+.ws-run__tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ws-loops__item,
+.ws-loops__run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0.5px solid transparent;
+  border-radius: 10px;
+  background: var(--mk-surface-sunk);
+  color: var(--mk-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ws-loops__item:hover,
+.ws-loops__run:hover {
+  border-color: var(--mk-line-strong);
+}
+.ws-loops__item.is-on,
+.ws-loops__run.is-on {
+  border-color: var(--mk-accent);
+}
+.ws-loops__name,
+.ws-loops__runname {
+  flex: 1 1 120px;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.ws-loops__meta {
+  color: var(--mk-text-muted);
+  font-size: 11px;
+}
+.ws-loops__new {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+}
+.ws-loops__status {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--ws-fill);
+  color: var(--mk-text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+.ws-loops__status.is-running {
+  background: color-mix(in srgb, var(--mk-accent) 14%, transparent);
+  color: var(--mk-accent);
+}
+.ws-loops__status.is-passed {
+  background: var(--mk-ok-soft);
+  color: var(--mk-ok);
+}
+.ws-loops__status.is-failed,
+.ws-loops__status.is-over-budget {
+  background: var(--mk-danger-soft);
+  color: var(--mk-danger);
+}
+.ws-loop {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 14px;
+  border-top: 0.5px solid var(--ws-glass-line);
+}
+.ws-loop .mk-field {
+  gap: 4px;
+}
+.ws-loop .mk-label {
+  font-size: 12px;
+}
+.ws-loop .mk-textarea {
+  resize: vertical;
+}
+.ws-loop__checks {
+  font-family: var(--mk-font-mono);
+  font-size: 12px;
+}
+.ws-loop__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.ws-loop__bad {
+  color: var(--mk-danger);
+  font-size: 12px;
+}
+.ws-loop [aria-invalid="true"] {
+  border-color: var(--mk-danger);
+}
+.ws-loop__task {
+  align-items: flex-start;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.ws-loop__task input {
+  flex: none;
+  margin-top: 1px;
+}
+.ws-loop__task code {
+  font-family: var(--mk-font-mono);
+  font-size: 12px;
+}
+.ws-loop__quick {
+  font-size: 11px;
+}
+.ws-loop .mk-switch {
+  align-items: flex-start;
+  line-height: 1.35;
+}
+.ws-loop__sub {
+  display: block;
+}
+.ws-loop__problem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.ws-loop__problem.is-blocked {
+  background: var(--mk-danger-soft);
+  color: var(--mk-danger);
+}
+.ws-loop__problem.is-warning {
+  background: var(--mk-warn-soft);
+  color: var(--mk-warn);
+}
+.ws-loop__problem span {
+  color: var(--mk-text-muted);
+}
+.ws-loop__waves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ws-loop__waves li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 3px 9px 3px 4px;
+  border-radius: 999px;
+  background: var(--ws-fill);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.ws-loop__wavenum {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--mk-surface);
+  color: var(--mk-text-muted);
+  font-size: 10px;
+  font-weight: 700;
+}
+.ws-loop__run {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.ws-loop__why {
+  margin: 0;
+  color: var(--mk-text-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.ws-loop__confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--mk-warn-soft);
+  overflow-wrap: anywhere;
+}
+.ws-loop__confirm p {
+  margin: 0;
+  line-height: 1.4;
+}
+.ws-loop__btns {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+.ws-loop__remove {
+  align-self: flex-start;
+  color: var(--mk-danger);
+}
+
+/* A run: its status, money and each task. */
+.ws-run {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 0.5px solid var(--ws-glass-line);
+  border-radius: 14px;
+  background: var(--mk-surface);
+}
+.ws-run.is-running {
+  border-color: color-mix(in srgb, var(--mk-accent) 50%, transparent);
+}
+.ws-run__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ws-run__name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ws-run__sum,
+.ws-run__where,
+.ws-run__note {
+  margin: 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.ws-run__note {
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--mk-warn-soft);
+  font-size: 12px;
+}
+.ws-run__task {
+  display: flex;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 10px;
+  background: var(--mk-surface-sunk);
+}
+.ws-run__glyph {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--ws-fill);
+  color: var(--mk-text-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+.ws-run__task.is-running .ws-run__glyph {
+  background: var(--mk-accent);
+  color: #fff;
+  animation: ws-run-pulse 1.6s var(--mk-ease) infinite;
+}
+.ws-run__task.is-passed .ws-run__glyph {
+  background: var(--mk-ok);
+  color: #fff;
+}
+.ws-run__task.is-failed .ws-run__glyph {
+  background: var(--mk-danger);
+  color: #fff;
+}
+.ws-run__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.ws-run__title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  font-weight: 600;
+}
+.ws-run__meta {
+  margin-left: auto;
+  color: var(--mk-text-muted);
+  font-weight: 400;
+}
+.ws-run__activity {
+  color: var(--mk-text-muted);
+  font-family: var(--mk-font-mono);
+  font-size: 11px;
+}
+.ws-run__error {
+  color: var(--mk-danger);
+}
+.ws-run__fold summary {
+  color: var(--mk-text-muted);
+  cursor: pointer;
+}
+.ws-run__fold p {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+}
+.ws-run__fold pre {
+  max-height: 160px;
+  margin: 4px 0 0;
+  padding: 6px 8px;
+  overflow: auto;
+  border-radius: 8px;
+  background: var(--ws-fill);
+  font-family: var(--mk-font-mono);
+  font-size: 11px;
+  white-space: pre-wrap;
+}
+
+/* A card whose part a loop is building: a pulsing ring while it works, then a moment of green or red. */
+@keyframes ws-run-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--mk-accent) 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--mk-accent) 0%, transparent);
+  }
+}
+@keyframes ws-run-ring {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px var(--mk-accent), 0 0 0 4px color-mix(in srgb, var(--mk-accent) 35%, transparent), var(--ws-node-shadow);
+  }
+  50% {
+    box-shadow: 0 0 0 2px var(--mk-accent), 0 0 0 9px color-mix(in srgb, var(--mk-accent) 0%, transparent), var(--ws-node-shadow);
+  }
+}
+@keyframes ws-run-done {
+  0% {
+    box-shadow: 0 0 0 2px var(--ws-run-color), 0 0 0 8px color-mix(in srgb, var(--ws-run-color) 30%, transparent), var(--ws-node-shadow);
+  }
+  100% {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ws-run-color) 0%, transparent), var(--ws-node-shadow);
+  }
+}
+.ws-node.is-run-running {
+  animation: ws-run-ring 1.6s var(--mk-ease) infinite;
+}
+.ws-node.is-run-passed,
+.ws-node.is-run-failed {
+  --ws-run-color: var(--mk-ok);
+  animation: ws-run-done 3.4s var(--mk-ease) forwards;
+}
+.ws-node.is-run-failed {
+  --ws-run-color: var(--mk-danger);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ws-node.is-run-running,
+  .ws-run__task.is-running .ws-run__glyph {
+    animation: none;
+    box-shadow: 0 0 0 2px var(--mk-accent), var(--ws-node-shadow);
+  }
+  .ws-node.is-run-passed,
+  .ws-node.is-run-failed {
+    animation: none;
+    box-shadow: 0 0 0 2px var(--ws-run-color), var(--ws-node-shadow);
+  }
+}

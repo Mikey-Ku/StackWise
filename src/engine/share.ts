@@ -71,6 +71,29 @@ export const linkSchema = z.object({
 });
 export type PlanLink = z.infer<typeof linkSchema>;
 
+export const LOOP_ID = /^loop-[a-z0-9-]{1,40}$/;
+export const LOOP_MODELS = ["haiku", "sonnet", "opus"] as const;
+
+/**
+ * A loop: a goal, the build tasks it covers, and how it proves it's done. StackWise checks it
+ * like any other part (loops.ts) and its runner starts Claude Code for each task. An empty
+ * `checks` means the project's own typecheck, lint and test scripts.
+ */
+export const loopSchema = z.object({
+  name: oneLine(80),
+  goal: z.string().max(2000).default(""),
+  /** Build task ids (buildplan.ts), in any order: the runner orders them by their dependencies. */
+  tasks: z.array(z.string().max(200)).max(60),
+  checks: z.array(oneLine(300)).max(10).default([]),
+  maxTurns: z.number().int().min(1).max(200).default(40),
+  /** The most the whole run may spend, in dollars. Each task gets what's left. */
+  budgetUsd: z.number().min(0.05).max(500).optional(),
+  /** Run tasks that don't depend on each other at the same time, each in its own git worktree. */
+  parallel: z.boolean().default(false),
+  model: z.enum(LOOP_MODELS).optional(),
+});
+export type Loop = z.infer<typeof loopSchema>;
+
 export const sharedPlanSchema = z.object({
   v: z.literal(1),
   appName: oneLine(200),
@@ -98,6 +121,11 @@ export const sharedPlanSchema = z.object({
   links: z
     .record(z.string().max(170), linkSchema)
     .refine((links) => Object.keys(links).length <= 60, "too many links")
+    .optional(),
+  /** Agent loops, by "loop-<name>". Left out by plans from before loops. */
+  loops: z
+    .record(z.string().regex(LOOP_ID), loopSchema)
+    .refine((loops) => Object.keys(loops).length <= 12, "too many loops")
     .optional(),
 });
 export type SharedPlan = z.infer<typeof sharedPlanSchema>;

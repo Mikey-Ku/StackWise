@@ -88,6 +88,7 @@ describe("MCP server", () => {
       [
         "check_stack",
         "compare_options",
+        "design_loop",
         "estimate_costs",
         "export_project",
         "get_build_plan",
@@ -106,6 +107,23 @@ describe("MCP server", () => {
     );
     expect(tools.find((t) => t.name === "update_plan")?.annotations?.readOnlyHint).toBe(false);
     expect(tools.find((t) => t.name === "check_stack")?.annotations?.readOnlyHint).toBe(true);
+  });
+
+  it("sets up a loop the rules check, and changes and removes it", async () => {
+    registry.savePlan("p1", basePlan, "browser");
+    await connect("p1");
+    const added = await call("design_loop", { name: "Build the backend", tasks: ["setup", "part:nope"], checks: ["vercel --prod"] });
+    expect(added.data.loop_id).toBe("loop-build-the-backend");
+    expect(added.data.problems.filter((p: { level: string }) => p.level === "blocked").map((p: { title: string }) => p.title)).toEqual(
+      expect.arrayContaining(["Task part:nope isn't in the build plan any more.", expect.stringContaining("production deploy on Vercel")]),
+    );
+    expect(registry.read("p1")?.plan.loops?.["loop-build-the-backend"]?.checks).toEqual(["vercel --prod"]);
+    const changed = await call("design_loop", { loop_id: "loop-build-the-backend", tasks: ["setup"], checks: ["pnpm test"], budget_usd: 2 });
+    expect(changed.data.problems).toEqual([]);
+    expect(changed.data.waves).toEqual([["setup"]]);
+    const removed = await call("design_loop", { loop_id: "loop-build-the-backend", remove: true });
+    expect(removed.data.removed).toBe("loop-build-the-backend");
+    expect(registry.read("p1")?.plan.loops).toEqual({});
   });
 
   it("only starts a plan where a project folder can take one", async () => {

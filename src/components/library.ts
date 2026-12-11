@@ -62,6 +62,7 @@ export function joinPlan(record: DiskPlan, base: PlanState | undefined, now: str
     custom: shared.custom ?? {},
     extras: shared.extras ?? {},
     links: shared.links ?? {},
+    ...(shared.loops ? { loops: shared.loops } : {}),
     ...(local ? { step: local.step, createdAt: local.createdAt, layout: local.layout, checked: local.checked, guesses: local.guesses, chat: local.chat, icon: local.icon, folder: local.folder } : {}),
     updatedAt: newest(record),
   };

@@ -27,7 +27,9 @@ import { Icon } from "./icons";
 import { useTheme } from "./ThemeSwitch";
 import type { Spot } from "./store";
 import type { PlanModel } from "./usePlans";
+import type { CardRunState } from "./loopRuns";
 import { Logo, VERDICT_UI, VerdictDot, cx, type Verdict } from "./ui";
+import { RunCardsContext, useRunCard } from "./useLoopRuns";
 import { wireEnds, type Box } from "./wire";
 
 /**
@@ -283,11 +285,17 @@ function NoteDot({ note }: { note: NoteState }) {
   return <span className={cx("ws-notedot", note === "stale" && "is-stale")} title={note === "stale" ? "Has a note written for another option" : "Has a note"} />;
 }
 
+/** A loop run's mark on a card: a pulsing ring while a task for this part works, a moment of green or red when it ends. */
+function runClass(state: CardRunState | undefined): string | false {
+  return Boolean(state) && `is-run-${state}`;
+}
+
 function AppNode({ data }: NodeProps<Node<AppData>>) {
   const actions = useActions();
+  const run = useRunCard("framework");
   return (
     <div
-      className={cx("ws-node ws-app", data.drop, data.selected && "is-selected")}
+      className={cx("ws-node ws-app", data.drop, data.selected && "is-selected", runClass(run))}
       data-slot="framework"
       title={`${data.appName}${data.frameworkName ? `, built with ${data.frameworkName}` : ""}.`}
       onClick={() => actions.select("framework")}
@@ -347,9 +355,11 @@ type SlotData = {
 function SlotNode({ data }: NodeProps<Node<SlotData>>) {
   const actions = useActions();
   const empty = !data.optionName;
+  // An extra service's card shares its part's slot; the ring goes on the part's own card.
+  const run = useRunCard(data.extra ? "" : data.slot);
   return (
     <div
-      className={cx("ws-node ws-slot", empty && "is-empty", empty && !data.needed && "is-unneeded", data.own && "is-own", data.drop, data.selected && "is-selected")}
+      className={cx("ws-node ws-slot", empty && "is-empty", empty && !data.needed && "is-unneeded", data.own && "is-own", data.drop, data.selected && "is-selected", runClass(run))}
       data-slot={data.slot}
       title={data.summary}
       onClick={() => (data.extra ? actions.editExtra(data.extra) : actions.select(data.slot))}
@@ -449,6 +459,8 @@ function ZoneNode({ data }: NodeProps<Node<ZoneData>>) {
   );
 }
 
+const NO_RUN: Record<string, CardRunState> = {};
+
 const nodeTypes = { app: AppNode, slot: SlotNode, custom: CustomNode, zone: ZoneNode };
 
 export function PlanCanvas({
@@ -471,6 +483,7 @@ export function PlanCanvas({
   onEditExtra,
   onEditLink,
   onToast,
+  runCards = NO_RUN,
 }: {
   model: PlanModel;
   selectedSlot: SlotId | null;
@@ -496,6 +509,8 @@ export function PlanCanvas({
   /** Opens a drawn line ("payments>app") for editing. */
   onEditLink: (id: string) => void;
   onToast: (message: string) => void;
+  /** Parts a loop run is working on (useLoopRuns), read by the cards through context so nodes aren't rebuilt on every poll. */
+  runCards?: Record<string, CardRunState>;
 }) {
   const { plan, dispatch, rec, index, input } = model;
   const colorMode = useTheme().resolved;
@@ -866,6 +881,7 @@ export function PlanCanvas({
 
   return (
     <ActionsContext.Provider value={actions}>
+      <RunCardsContext.Provider value={runCards}>
       <div
         className={cx("ws-canvas", dragging && "is-dragging")}
         onDragOver={(e) => {
@@ -941,6 +957,7 @@ export function PlanCanvas({
           <DiagramImage request={image} fileName={`${(plan.appName.trim() || "app").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-stack`} onDone={onToast} />
         </ReactFlow>
       </div>
+      </RunCardsContext.Provider>
     </ActionsContext.Provider>
   );
 }

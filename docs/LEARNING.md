@@ -27,7 +27,7 @@ Facts about services live in JSON files; rules read those facts to decide whethe
 | 10f | `src/engine/layers.ts` | The four layers the canvas groups parts into: where it runs, people, data, outside services. |
 | 11 | `src/components/store.ts` | Every saved plan, undo and redo, share links and imports, as a pure reducer; `~/.stackwise` on disk is the record (`src/local/`). |
 | 12 | `src/components/*`, `src/app/*` | The workspace (canvas, chat pane, panels) and the pages (Projects, Settings, Learn, Documentation, Review). |
-| 13 | `src/mcp/*` | The MCP server: 16 tools over the engine, pairing with a coding agent, shared plans, and the Claude Code plugin's server and install guard. |
+| 13 | `src/mcp/*` | The MCP server: 17 tools over the engine, pairing with a coding agent, shared plans, and the Claude Code plugin's server and install guard. |
 | 14 | `electron/*` | The Mac app around it all. |
 | 15 | `scripts/*` | Evals, the source checker and the option drafter. |
 

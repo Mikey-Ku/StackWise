@@ -26,6 +26,7 @@ import { ThemeSwitch } from "./ThemeSwitch";
 import { Palette } from "./Palette";
 import { PlanCanvas, tidySpots, visibleParts, type CanvasTarget } from "./PlanCanvas";
 import { PlanMenu } from "./PlanMenu";
+import { LoopsPanel } from "./LoopsPanel";
 import { ProjectPanel } from "./ProjectPanel";
 import { Overview, Planner, SummaryPill, type AiStatus } from "./Planner";
 import { SpecDialog } from "./SpecDialog";
@@ -38,6 +39,7 @@ import { Tip } from "./Tip";
 import { migrateLegacyStorage } from "./storage";
 import { planDefaults } from "./savedStore";
 import { useAdvanced } from "./useAdvanced";
+import { useLoopRuns } from "./useLoopRuns";
 
 /** Whether the chat pane is open: open on a window wide enough for it; closing it lasts for the session. */
 const ASK_OPEN_KEY = "stackwise.ask-open";
@@ -65,7 +67,7 @@ function readAskOpen(): boolean {
  * panel until someone turns them on; whatever a plan already has keeps its own menu either way.
  */
 
-type Panel = "overview" | "project" | "options" | "checklist";
+type Panel = "overview" | "project" | "options" | "checklist" | "loops";
 /**
  * The dock, in the order the work happens: see how the plan stands, change its parts, set them up,
  * then run the real project. Learn (its own page) and the canvas tools come after.
@@ -75,6 +77,7 @@ const PANELS: { id: Panel; label: string; icon: IconName; hint: string }[] = [
   { id: "options", label: "Parts", icon: "parts", hint: "Every service StackWise knows, by part. Drag one onto the canvas." },
   { id: "checklist", label: "Checklist", icon: "checklist", hint: "Accounts, keys and the build order, to tick off." },
   { id: "project", label: "Project", icon: "terminal", hint: "Your project folder: link it and set its keys." },
+  { id: "loops", label: "Loops", icon: "loop", hint: "Hand build tasks to Claude Code, checked by your commands, within a budget." },
 ];
 
 // Saved data from before StackWise's rename moves to its new keys before anything reads it.
@@ -160,9 +163,11 @@ export default function Workspace({ catalog, problems }: { catalog: Catalog; pro
   const [leftWidth, setLeftWidth] = usePanelWidth("left", LEFT_WIDTH);
   const [rightWidth, setRightWidth] = usePanelWidth("right", RIGHT_WIDTH);
   const [advanced, setAdvanced] = useAdvanced();
-  /** The Project panel, once advanced tools are on or the plan already has a folder. */
-  const projectPanel = advanced || Boolean(plan.folder);
-  const panels = PANELS.filter((p) => p.id !== "project" || projectPanel);
+  /** The Project and Loops panels, once advanced tools are on or the plan already has a folder or a loop. */
+  const projectPanel = advanced || Boolean(plan.folder) || Object.keys(plan.loops ?? {}).length > 0;
+  const panels = PANELS.filter((p) => (p.id !== "project" && p.id !== "loops") || projectPanel);
+  /** Loop runs for this plan: the Loops panel shows them, the canvas marks the parts being worked on. */
+  const loopRuns = useLoopRuns(plan.id);
   /** The open left panel, unless it's Project and advanced tools were just turned off. */
   const shown = panels.find((p) => p.id === panel) ?? null;
 
@@ -693,6 +698,7 @@ export default function Workspace({ catalog, problems }: { catalog: Catalog; pro
             if (link) setLinkEdit({ from: link.from, to: link.to, saved: true });
           }}
           onToast={setToast}
+          runCards={loopRuns.cards}
         />
       </ReactFlowProvider>
 
@@ -785,7 +791,7 @@ export default function Workspace({ catalog, problems }: { catalog: Catalog; pro
               <Icon name="fit" size={16} />
             </button>
           </Tip>
-          <Tip name={advanced ? "Advanced tools: on" : "Advanced tools: off"} text={`A second service in one part, lines between parts, parts you build yourself and the Project panel. Click to turn them ${advanced ? "off" : "on"}.`}>
+          <Tip name={advanced ? "Advanced tools: on" : "Advanced tools: off"} text={`A second service in one part, lines between parts, parts you build yourself, and the Project and Loops panels. Click to turn them ${advanced ? "off" : "on"}.`}>
             <button type="button" className={cx("ws-dock__btn ws-dock__btn--icon", advanced && "is-on")} aria-pressed={advanced} aria-label="Advanced tools" onClick={() => setAdvanced(!advanced)}>
               <Icon name="tool" size={16} />
             </button>
@@ -810,6 +816,7 @@ export default function Workspace({ catalog, problems }: { catalog: Catalog; pro
               </>
             )}
             {shown.id === "project" && <ProjectPanel model={model} onToast={setToast} />}
+            {shown.id === "loops" && <LoopsPanel model={model} runs={loopRuns} onToast={setToast} onOpenProject={() => openPanel("project")} />}
             {shown.id === "options" && <Palette model={model} selectedSlot={selectedSlot} onDragStart={setDragging} onDragEnd={() => setDragging(null)} onToast={setToast} />}
             {shown.id === "checklist" && <ChecklistPanel model={model} today={today} onToast={setToast} onOpenProject={projectPanel ? () => openPanel("project") : undefined} />}
           </div>
