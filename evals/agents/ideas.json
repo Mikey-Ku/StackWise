@@ -1,0 +1,525 @@
+[
+  {
+    "id": "dog-walk-booking",
+    "description": "An app where dog owners in my town book walks with local walkers. Walkers set their hours, owners pay when they book, and both get an email confirmation.",
+    "answers": {
+      "saves_data": "yes",
+      "login": "yes",
+      "users_pay": "yes",
+      "sends_email": "yes"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "family-recipe-box",
+    "description": "A place to save my family's recipes with photos, so my cousins can log in and add theirs. Free if possible.",
+    "answers": {
+      "saves_data": "yes",
+      "login": "yes",
+      "uploads": "yes",
+      "users_pay": "no"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "class-flashcards-ai",
+    "description": "Flashcards for my class: paste your notes and AI makes the cards. Students sign in and their decks are saved.",
+    "answers": {
+      "saves_data": "yes",
+      "login": "yes",
+      "ai_features": "yes",
+      "users_pay": "no"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "band-merch-store",
+    "description": "Online store for my band's shirts and stickers. Fans pay by card, we get an email for every order, and I want our own .com.",
+    "answers": {
+      "saves_data": "yes",
+      "users_pay": "yes",
+      "sends_email": "yes",
+      "own_domain": "yes"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "habit-tracker-sqlite",
+    "description": "Simple habit tracker for me and a few friends. I'd like to keep the data in a SQLite file and host it for free on Vercel.",
+    "answers": {
+      "saves_data": "yes",
+      "login": "yes",
+      "users_pay": "no"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "price-drop-watcher",
+    "description": "Checks a few online shops every night and emails me when something on my list drops in price.",
+    "answers": {
+      "scrapes_sites": "yes",
+      "scheduled_tasks": "yes",
+      "sends_email": "yes",
+      "login": "no",
+      "users_pay": "no"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "club-newsletter",
+    "description": "Our robotics club wants a site where people sign up for the newsletter, and we send one email a month to everyone.",
+    "answers": {
+      "saves_data": "yes",
+      "sends_email": "yes",
+      "users_pay": "no"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "monthly-photo-contest",
+    "description": "Photo contest site: people log in, upload photos and vote, and the winner each month is announced by email.",
+    "answers": {
+      "saves_data": "yes",
+      "login": "yes",
+      "uploads": "yes",
+      "sends_email": "yes",
+      "scheduled_tasks": "yes"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "tutor-marketplace",
+    "description": "Marketplace where high school tutors list their subjects and parents pay per session. The site keeps a small cut.",
+    "answers": {
+      "saves_data": "yes",
+      "login": "yes",
+      "users_pay": "yes"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "weather-page-no-backend",
+    "description": "A React page with no backend that shows the weather for my saved cities, using the OpenWeather API.",
+    "answers": {
+      "outside_data": "yes",
+      "login": "no",
+      "users_pay": "no"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "fantasy-league-hub",
+    "description": "A hub for my fantasy football league that pulls scores from Sleeper and shows live standings during games.",
+    "answers": {
+      "outside_data": "yes",
+      "live_updates": "yes",
+      "users_pay": "no"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "podcast-transcripts",
+    "description": "Upload a podcast episode and get back a transcript and a summary. Episodes can be over an hour long.",
+    "answers": {
+      "uploads": "yes",
+      "large_uploads": "yes",
+      "ai_features": "yes",
+      "long_jobs": "yes"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "salon-booking",
+    "description": "Booking page for my mom's hair salon on her own web address. Clients pick a time and get a reminder email the day before.",
+    "answers": {
+      "saves_data": "yes",
+      "sends_email": "yes",
+      "scheduled_tasks": "yes",
+      "own_domain": "yes"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "job-board-github-pages",
+    "description": "A job board that collects listings from a few company career pages every morning. I'd like to host it on GitHub Pages since it's free.",
+    "answers": {
+      "scrapes_sites": "yes",
+      "scheduled_tasks": "yes",
+      "saves_data": "yes",
+      "users_pay": "no"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "wedding-rsvp",
+    "description": "RSVP site for my sister's wedding: guests enter a code, pick a meal, and we see the list.",
+    "answers": {
+      "saves_data": "yes",
+      "login": "no",
+      "users_pay": "no"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "game-asset-shop",
+    "description": "Sell downloadable game assets. People pay once and get a download link by email. Sales tax for other countries confuses me.",
+    "answers": {
+      "users_pay": "yes",
+      "sends_email": "yes",
+      "saves_data": "yes"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "gaming-group-chat",
+    "description": "Real-time chat rooms for my gaming group, with login and message history.",
+    "answers": {
+      "live_updates": "yes",
+      "login": "yes",
+      "saves_data": "yes"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "roommate-expenses",
+    "description": "Split expenses with my roommates. Web first, but a phone app later would be great.",
+    "answers": {
+      "saves_data": "yes",
+      "login": "yes",
+      "might_go_mobile": "yes",
+      "users_pay": "no"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "django-blog-vercel",
+    "description": "A personal blog in Django with comments, hosted on Vercel.",
+    "answers": {
+      "saves_data": "yes",
+      "users_pay": "no"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "resume-reviewer-ai",
+    "description": "Upload your resume as a PDF and an AI gives feedback. Charge $5 per review.",
+    "answers": {
+      "uploads": "yes",
+      "ai_features": "yes",
+      "users_pay": "yes"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "food-bank-shifts",
+    "description": "Volunteer shift sign-ups for our food bank, with an email reminder the night before and an admin page for coordinators.",
+    "answers": {
+      "saves_data": "yes",
+      "login": "yes",
+      "sends_email": "yes",
+      "scheduled_tasks": "yes",
+      "users_pay": "no"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "portfolio-with-stats",
+    "description": "My portfolio site with a contact form, my own domain, and simple visitor stats that don't need a cookie banner.",
+    "answers": {
+      "own_domain": "yes",
+      "tracks_usage": "yes",
+      "sends_email": "yes",
+      "login": "no",
+      "users_pay": "no"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "lost-pets-map",
+    "description": "Post lost and found pets with photos and a map of where they were last seen.",
+    "answers": {
+      "saves_data": "yes",
+      "uploads": "yes",
+      "outside_data": "yes"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "freelancer-invoicing",
+    "description": "Invoicing tool for freelancers: a monthly subscription, invoices emailed to clients, and alerts to me if something breaks.",
+    "answers": {
+      "saves_data": "yes",
+      "login": "yes",
+      "users_pay": "yes",
+      "sends_email": "yes",
+      "error_alerts": "yes"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "cooking-course",
+    "description": "Sell my video cooking course. The videos are big, and buyers log in to watch.",
+    "answers": {
+      "login": "yes",
+      "users_pay": "yes",
+      "uploads": "yes",
+      "large_uploads": "yes"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "rails-book-club-netlify",
+    "description": "A Ruby on Rails app for my book club's reading list, deployed on Netlify.",
+    "answers": {
+      "saves_data": "yes",
+      "users_pay": "no"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "handbook-chatbot",
+    "description": "A chatbot that answers questions about our company handbook. Employees log in with their work email.",
+    "answers": {
+      "ai_features": "yes",
+      "login": "yes",
+      "users_pay": "no"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "rec-league-scoreboard",
+    "description": "Live scoreboard for our rec basketball league. Scorekeepers update it from their phones during games.",
+    "answers": {
+      "live_updates": "yes",
+      "login": "yes",
+      "saves_data": "yes"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "contact-form-to-sheets",
+    "description": "When someone fills out my contact form, add them to a Google Sheet and ping me in Slack.",
+    "answers": {
+      "automations": "yes",
+      "login": "no",
+      "users_pay": "no"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "plant-watering-reminders",
+    "description": "Reminds me by email to water each plant on its own schedule.",
+    "answers": {
+      "saves_data": "yes",
+      "scheduled_tasks": "yes",
+      "sends_email": "yes"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "campus-thrift-app",
+    "description": "Buy and sell used clothes at my college. It has to be a phone app, and students pay each other through it.",
+    "answers": {
+      "might_go_mobile": "yes",
+      "users_pay": "yes",
+      "login": "yes",
+      "uploads": "yes",
+      "saves_data": "yes"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "ai-meme-maker",
+    "description": "Make memes with AI images. Free for now, but I want to see how many people use it.",
+    "answers": {
+      "ai_features": "yes",
+      "tracks_usage": "yes",
+      "users_pay": "no"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "morning-news-digest",
+    "description": "Every morning, pull the top stories from a few news sites, summarize them with AI, and email me a digest.",
+    "answers": {
+      "scrapes_sites": "yes",
+      "ai_features": "yes",
+      "scheduled_tasks": "yes",
+      "sends_email": "yes"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "small-gym-members",
+    "description": "Membership site for a small gym: monthly payments, and members log in to book classes.",
+    "answers": {
+      "users_pay": "yes",
+      "login": "yes",
+      "saves_data": "yes"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "expiring-file-links",
+    "description": "Share big design files with clients through a link that stops working after a week.",
+    "answers": {
+      "uploads": "yes",
+      "large_uploads": "yes",
+      "scheduled_tasks": "yes"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "stock-move-alerts",
+    "description": "Emails me when a stock I follow moves more than 5% in a day, using a market data API.",
+    "answers": {
+      "outside_data": "yes",
+      "scheduled_tasks": "yes",
+      "sends_email": "yes",
+      "login": "no"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "simple-surveys",
+    "description": "A simple survey tool: I make forms, people fill them in, and I see the results in charts. Only I log in.",
+    "answers": {
+      "saves_data": "yes",
+      "login": "yes",
+      "users_pay": "no"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "hackathon-judging",
+    "description": "Judging app for our hackathon: judges log in and score projects, and the leaderboard updates live.",
+    "answers": {
+      "login": "yes",
+      "saves_data": "yes",
+      "live_updates": "yes",
+      "users_pay": "no"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "spanish-ai-tutor",
+    "description": "Practice Spanish by chatting with an AI tutor. A free trial, then a monthly subscription.",
+    "answers": {
+      "ai_features": "yes",
+      "users_pay": "yes",
+      "login": "yes"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "open-house-signin",
+    "description": "A sign-in sheet on an iPad for real estate open houses that emails the agent each lead.",
+    "answers": {
+      "saves_data": "yes",
+      "sends_email": "yes",
+      "users_pay": "no"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "startup-waitlist",
+    "description": "Landing page for my startup idea with a waitlist signup on my own domain.",
+    "answers": {
+      "own_domain": "yes",
+      "saves_data": "yes",
+      "login": "no",
+      "users_pay": "no"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "gameplay-highlights",
+    "description": "Upload gameplay videos and get the best 30 seconds cut out automatically. Processing can take a few minutes.",
+    "answers": {
+      "uploads": "yes",
+      "large_uploads": "yes",
+      "long_jobs": "yes"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "shelter-donations",
+    "description": "Donation page for our animal shelter, with monthly donations and thank-you emails.",
+    "answers": {
+      "users_pay": "yes",
+      "sends_email": "yes"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "hardware-store-inventory",
+    "description": "Inventory tracker for my parents' hardware store. A few employees log in, and it should alert me if it goes down.",
+    "answers": {
+      "saves_data": "yes",
+      "login": "yes",
+      "error_alerts": "yes",
+      "users_pay": "no"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "qr-menu",
+    "description": "QR code menu for a restaurant that the owner can update from her phone.",
+    "answers": {
+      "saves_data": "yes",
+      "login": "yes",
+      "users_pay": "no"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "bar-trivia-live",
+    "description": "Live trivia for a bar: players join on their phones and see each question appear at the same time.",
+    "answers": {
+      "live_updates": "yes",
+      "login": "no",
+      "users_pay": "no"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "notes-sqlite-netlify",
+    "description": "A notes app just for me, backed by a SQLite database and deployed to Netlify.",
+    "answers": {
+      "saves_data": "yes",
+      "users_pay": "no"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "apartment-hunter",
+    "description": "Collect apartment listings from a couple of rental sites, show them on a map, and let me save favorites.",
+    "answers": {
+      "scrapes_sites": "yes",
+      "outside_data": "yes",
+      "saves_data": "yes"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "class-reading-log",
+    "description": "Reading log for my kid's class. Parents log in, kids earn badges, and the teacher gets a summary email every week.",
+    "answers": {
+      "login": "yes",
+      "saves_data": "yes",
+      "sends_email": "yes",
+      "scheduled_tasks": "yes",
+      "users_pay": "no"
+    },
+    "reviewed": false
+  },
+  {
+    "id": "ai-wallpaper-shop",
+    "description": "Sell AI-made phone wallpapers. People describe what they want, pay $2, and download the image.",
+    "answers": {
+      "ai_features": "yes",
+      "users_pay": "yes"
+    },
+    "reviewed": false
+  }
+]
