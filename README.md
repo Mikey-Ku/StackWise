@@ -74,7 +74,7 @@ Everything works without an API key. For an AI that reads your description, answ
 3. Search. For your answers, size and priority, StackWise scores every stack (branch and bound, tested against brute force) and shows the best one with its close calls, so you see what nearly won and why.
 4. The canvas is a view of that result. Swap a part and the rules run again; every line's mark is a verdict, not a drawing.
 5. AI, optionally, has three jobs: read your description (its guesses must quote words that are really there), explain the computed plan, and draft new facts for review. It never decides compatibility.
-6. Your agent gets the plan over MCP: the same engine, 19 tools, no verdicts of its own.
+6. Your agent gets the plan over MCP: the same engine, 20 tools, no verdicts of its own.
 
 On disk:
 
@@ -102,6 +102,10 @@ Then, in Claude Code: "check my StackWise plan and fix the warnings", "add web s
 Every task comes with a test plan: what to check, how to keep the real service out of the tests, what not to test, and the limits StackWise knows for that service, so a test never charges a card, sends real mail or spends AI credit. The same plan is in the exported TASKS.md and in each part's build agent.
 
 The tool reference, with an example call and response for each tool, is in [docs/MCP.md](docs/MCP.md).
+
+### Projects that already exist
+
+Point StackWise at a project you already have and it proposes the plan: on the Projects page, **Make a plan from this folder** on a found project; for an agent, the `read_repo` tool. It reads the package files (workspaces too), config files like `vercel.json`, `fly.toml` or the Prisma schema, and the variable names in example env files, never their values. For each part it shows the service it found, the file and line that says so, and how sure it is; where two services could fill a part, or the only clue is weak, it asks instead of picking. Nothing is written until you say so. Then the project has a `stackwise.plan.json`, and the guards, the done check and loops maintain it like any planned project. See [docs/IMPORT.md](docs/IMPORT.md); `pnpm eval:repo-import` measures it on public repos (labels not yet reviewed, so the numbers are provisional).
 
 ### Agent loops
 

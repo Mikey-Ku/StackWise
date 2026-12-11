@@ -270,3 +270,62 @@ body:has(.apps) {
     opacity: 0.45;
   }
 }
+
+/* "Make a plan from this folder": what StackWise found, part by part, with the file and line. */
+.mk-modal.apps-import {
+  width: min(92vw, 600px);
+  max-width: min(92vw, 600px);
+  max-height: 86vh;
+  overflow-y: auto;
+}
+.apps-import__h {
+  margin: 0;
+  font-size: var(--mk-text-sm);
+  font-weight: 600;
+}
+.apps-import__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.apps-import__row {
+  padding: 10px 12px;
+  border: 1px solid var(--mk-line);
+  border-radius: var(--mk-radius);
+  background: var(--mk-surface-sunk);
+}
+.apps-import__part {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  font-size: var(--mk-text-sm);
+}
+.apps-import__part .mk-muted {
+  min-width: 96px;
+}
+.apps-import__q {
+  font-size: var(--mk-text-sm);
+}
+.apps-import__clues {
+  margin: 4px 0 0;
+  padding: 0 0 0 16px;
+  color: var(--mk-text-muted);
+  font-size: var(--mk-text-xs, 12px);
+  overflow-wrap: anywhere;
+}
+.apps-import__clues code {
+  font-size: inherit;
+}
+.apps-import__cand {
+  margin-top: 6px;
+}
+.apps-import__error {
+  color: var(--mk-danger);
+}
+.apps-import__actions {
+  align-items: center;
+}

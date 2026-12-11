@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
+import { repoSignalsSchema } from "./repoplan";
 import {
   capabilityRuleSchema,
   factDefSchema,
@@ -71,6 +72,8 @@ function markDarkLogos(logos: Record<string, Logo>, logoDir: string): Record<str
 export interface RawCatalog {
   learn?: unknown;
   logos?: unknown;
+  /** data/repo-signals.json: the clues for reading an existing project (repoplan.ts). */
+  repoSignals?: unknown;
   slots: unknown;
   facts: unknown;
   needs: unknown;
@@ -87,9 +90,11 @@ export function readRawCatalog(dataDir = path.join(process.cwd(), "data")): RawC
   const optionDir = path.join(dataDir, "options");
   const learnPath = path.join(dataDir, "learn.json");
   const logosPath = path.join(dataDir, "logos.json");
+  const signalsPath = path.join(dataDir, "repo-signals.json");
   return {
     learn: fs.existsSync(learnPath) ? readJson(learnPath) : undefined,
     logos: fs.existsSync(logosPath) ? readJson(logosPath) : undefined,
+    repoSignals: fs.existsSync(signalsPath) ? readJson(signalsPath) : undefined,
     slots: file("slots.json"),
     facts: file("facts.json"),
     needs: file("needs.json"),
@@ -112,6 +117,7 @@ export function parseCatalog(raw: RawCatalog, logoDir?: string): Catalog {
   return {
     learn: raw.learn === undefined ? EMPTY_LEARN : parse(learnSchema, raw.learn, "learn.json"),
     logos: logoDir ? markDarkLogos(logos, logoDir) : logos,
+    ...(raw.repoSignals === undefined ? {} : { repoSignals: parse(repoSignalsSchema, raw.repoSignals, "repo-signals.json") }),
     slots: parse(z.array(slotDefSchema), raw.slots, "slots.json"),
     facts: parse(z.record(z.string(), factDefSchema), raw.facts, "facts.json"),
     needs: parse(z.array(needSchema), raw.needs, "needs.json"),

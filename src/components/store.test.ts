@@ -81,6 +81,8 @@ describe("plan store", () => {
     const h = run(start(), { type: "importPlan", id: "p9", now: NOW, plan: shared });
     expect(active(h)).toMatchObject({ id: "p9", appName: "Fade", pinned: { hosting: "render" }, step: "plan" });
     expect(h.store.order).toEqual(["p9", "p1"]);
+    // The library's pull got there first: the plan is still listed once.
+    expect(run(h, { type: "importPlan", id: "p9", now: NOW, plan: shared }).store.order).toEqual(["p9", "p1"]);
   });
 
   it("applies Claude's change to the open plan as one undoable step, and quietly to other plans", () => {
