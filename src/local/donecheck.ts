@@ -1,0 +1,37 @@
+import { doneChecks, runChecks, shellRunner, type Runner } from "@/mcp/done";
+
+/**
+ * `stackwise done [folder]`: the plugin's done check as a command any agent can run. It runs the
+ * same checks (STACKWISE_DONE_CHECKS, or the project's typecheck, lint and test scripts) in order,
+ * stops at the first failure, and exits non-zero with that check's last lines. Unlike the Stop
+ * hook it keeps no session state: it runs every time it's asked.
+ */
+
+export interface DoneResult {
+  code: number;
+  lines: string[];
+}
+
+export function doneCommand(dir: string, env: Record<string, string | undefined> = process.env, run: Runner = shellRunner): DoneResult {
+  const checks = doneChecks(dir, env);
+  if (!checks.length) {
+    const why = env.STACKWISE_DONE_CHECK === "off" ? "STACKWISE_DONE_CHECK is off." : "No checks to run: package.json has no typecheck, lint or test script, and STACKWISE_DONE_CHECKS isn't set.";
+    return { code: 0, lines: [`StackWise's done check: ${why}`] };
+  }
+  const runs = runChecks(checks, dir, run);
+  const lines = runs.map((r) => `${r.ok ? "passed" : "FAILED"}  ${r.command}`);
+  const failed = runs.find((r) => !r.ok);
+  if (!failed) return { code: 0, lines: [...lines, `StackWise's done check passed (${runs.length} of ${checks.length}).`] };
+  const skipped = checks.slice(runs.length).map((c) => c.command);
+  return {
+    code: 1,
+    lines: [
+      ...lines,
+      ...(skipped.length ? [`not run  ${skipped.join(", ")} (after a failure, later checks often fail for the same reason)`] : []),
+      "",
+      `StackWise's done check: \`${failed.command}\` failed, so the work isn't finished yet. Fix the cause (not the check), then run stackwise done again.`,
+      "Last lines of its output:",
+      failed.tail ?? "",
+    ],
+  };
+}

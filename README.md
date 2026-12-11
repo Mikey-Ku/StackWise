@@ -49,6 +49,8 @@ Open http://localhost:4310. Then, if you like:
 ```bash
 pnpm link --global   # adds the `stackwise` command (run `pnpm setup` once first on a new machine)
 stackwise setup      # once: connects Claude Code to StackWise
+stackwise setup --vscode   # in a project: sets it up for GitHub Copilot in VS Code (or --cursor, --roo, --codex)
+stackwise done       # in a project: runs its typecheck, lint and test scripts; exits non-zero on a failure
 stackwise            # in any project folder: starts StackWise in the background and opens that project's plan
 stackwise stop
 pnpm app:build       # builds the Mac app yourself, into release/
@@ -132,6 +134,10 @@ Or, inside Claude Code: `/plugin install stackwise --marketplace Mikey-Ku/StackW
 - **Session start.** Claude starts every session knowing the plan's stack and its open problems.
 
 How it's built: [docs/PLUGIN.md](docs/PLUGIN.md).
+
+### Copilot, Cursor, Roo Code and Codex
+
+`stackwise setup --vscode`, `--cursor`, `--roo` or `--codex` in a project writes that agent's MCP config (starting the same bundled server as the plugin) and an instructions file that asks it to follow the plugin's loop: check the stack before installing or switching a service, never deploy without a yes, and run `stackwise done` before saying it's finished. Codex reads Claude Code's hook format, so it also gets the install guard, the done check and the session summary as real hooks. Copilot, Cursor and Roo Code get the loop as instructions only, which a model can skip. The table of what each agent can and can't enforce, and what has and hasn't been run in each, is in [docs/AGENTS.md](docs/AGENTS.md).
 
 ## Keeping the facts true
 

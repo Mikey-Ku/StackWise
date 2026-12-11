@@ -23,6 +23,8 @@ It needs Node 20 or newer on the PATH. Plans are the same files the app uses, in
 | `plugin/skills/build` | `/stackwise:build`: `export_project` writes the spec, tasks with test plans and an agent per part |
 | `plugin/agents/stack-guard.md` | Checks and records any stack change |
 
+The same bundled server runs in GitHub Copilot, Cursor, Roo Code and Codex through `stackwise setup --vscode|--cursor|--roo|--codex`, and Codex runs the hooks too, since it reads Claude Code's hook format: see [AGENTS.md](AGENTS.md).
+
 ## Why one bundled file
 
 Claude Code copies a plugin into its cache and only installs dependencies when the plugin has a lockfile, with a 60-second limit. StackWise's server needs the MCP SDK, Zod and the catalog in `data/`, none of which would be there. `pnpm build:plugin` (`scripts/build-plugin.ts`) bundles `src/mcp/standalone.ts` with esbuild and swaps `src/mcp/embedded-catalog.ts` for the catalog itself, so the file runs anywhere Node does. It's committed, and CI runs `pnpm build:plugin --check` so it can't fall behind the source. `src/mcp/standalone.test.ts` starts the committed file from an empty folder, lists its tools, starts a plan and runs the hook.
