@@ -25,6 +25,7 @@ const PATHS = {
   export: "M10 12.5V3M6.5 6.5L10 3l3.5 3.5M5 9.5H4v7.5h12V9.5h-1",
   send: "M10 16V4M5 9l5-5 5 5",
   terminal: "M3 4.5h14v11H3zM6 8l2.5 2L6 12M10.5 12.5H14",
+  prompt: "M4 5.5l4.5 4.5L4 14.5M10.5 15H16",
   swap: "M4 7h11l-3-3M16 13H5l3 3",
   trash: "M4.5 6h11M8 6V4h4v2M6 6l.8 10h6.4L14 6",
   note: "M5 3.5h7l3 3v10H5zM12 3.5v3h3M7.5 10h5M7.5 13h3.5",

@@ -1,12 +1,14 @@
 // StackWise as a Mac app. It runs StackWise's server on this computer (127.0.0.1:4310, the same
 // address the stackwise command and Claude Code use), shows it in a window, and stays in the menu
 // bar when the window is closed so coding agents can still reach the MCP server. Quit stops the
-// server. Only Electron's own modules are used here, so the app bundle carries no other code.
+// server. Beside Electron's own modules there is one more: node-pty, for the terminal pane
+// (terminal.cjs), which after-pack.cjs copies into the bundle.
 const { app, BrowserWindow, Menu, Tray, clipboard, nativeImage, shell } = require("electron");
 const { spawn } = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { setupTerminals } = require("./terminal.cjs");
 
 const HOST = "127.0.0.1";
 const PORT = 4310;
@@ -21,6 +23,8 @@ let win = null;
 /** @type {Tray | null} */
 let tray = null;
 let quitting = false;
+/** The terminal pane's sessions (terminal.cjs); all of them stop when the app quits. */
+let terminals = null;
 
 async function up() {
   try {
@@ -183,6 +187,7 @@ app.on("second-instance", showWindow);
 
 app.whenReady().then(async () => {
   appMenu();
+  terminals = setupTerminals({ app, getWindow: () => win, origin: URL, stackwiseHome: HOME });
   // A StackWise already running (the stackwise command, or pnpm dev) is used as it is.
   if (!(await up())) startServer();
   createTray();
@@ -198,6 +203,7 @@ app.whenReady().then(async () => {
 app.on("activate", showWindow);
 app.on("before-quit", () => {
   quitting = true;
+  terminals && terminals.killAll();
   if (server && server.pid) {
     try {
       process.kill(-server.pid, "SIGTERM");
