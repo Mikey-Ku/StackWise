@@ -1,5 +1,8 @@
 import { checkLabel, doneChecks, runChecks, shellRunner, type Runner } from "@/mcp/done";
 
+/** A check as this command lists it: the visual check by name, others as their bare command. */
+const label = (command: string) => checkLabel(command).replace(/^`|`$/g, "");
+
 /**
  * `stackwise done [folder]`: the plugin's done check as a command any agent can run. It runs the
  * same checks (STACKWISE_DONE_CHECKS, or the project's typecheck, lint and test scripts) in order,
@@ -20,7 +23,7 @@ export function doneCommand(dir: string, env: Record<string, string | undefined>
     return { code: 0, lines: [`StackWise's done check: ${why}`] };
   }
   const runs = runChecks(checks, dir, run);
-  const lines = runs.map((r) => `${r.ok ? "passed" : "FAILED"}  ${checkLabel(r.command)}`);
+  const lines = runs.map((r) => `${r.ok ? "passed" : "FAILED"}  ${label(r.command)}`);
   const failed = runs.find((r) => !r.ok);
   if (!failed) return { code: 0, lines: [...lines, `StackWise's done check passed (${runs.length} of ${checks.length}).`] };
   const skipped = checks.slice(runs.length).map((c) => c.command);
