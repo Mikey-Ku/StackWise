@@ -56,11 +56,26 @@ export function installedPackages(command: string): string[] {
   return [...new Set(found)];
 }
 
+/** Words that end a package list inside a sentence ("npm install openai and set its base URL"). */
+const PROSE_STOP = new Set(["and", "or", "then", "to", "with", "a", "an", "the", "set", "add", "in", "into", "for", "from", "using", "run", "inside", "on", "as", "if", "plus", "via", "it", "its"]);
+
+/** The names at the start of an install command's argument list in a sentence, up to the first ordinary word or the sentence's end. */
+export function proseNames(args: string): string[] {
+  const names: string[] = [];
+  for (const raw of args.trim().split(/\s+/)) {
+    const word = raw.replace(/[.,;:)]+$/, "");
+    if (!word || PROSE_STOP.has(word.toLowerCase())) break;
+    names.push(word);
+    if (word !== raw) break;
+  }
+  return namesIn(names.join(" "));
+}
+
 /** Every package an option's setup steps install, read from the steps' own text (each step has a source). */
 export function optionPackages(option: Option): string[] {
   const names = option.setup.flatMap((step) => {
     const matches = [...step.step.matchAll(/(?:npm|pnpm|yarn|bun)\s+(?:install|i|add)\s+((?:[@\w./-]+\s*)+)/g)];
-    return matches.flatMap((m) => namesIn(m[1]));
+    return matches.flatMap((m) => proseNames(m[1]));
   });
   return [...new Set(names)].filter((name) => !SHARED_TOOLS.has(name));
 }
