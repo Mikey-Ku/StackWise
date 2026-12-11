@@ -32,6 +32,7 @@ const DOCS: { id: string; title: string; file: string }[] = [
   { id: "overview", title: "Overview", file: "README.md" },
   { id: "mcp", title: "MCP and agents", file: "docs/MCP.md" },
   { id: "import", title: "Existing projects", file: "docs/IMPORT.md" },
+  { id: "agents", title: "Other coding agents", file: "docs/AGENTS.md" },
   { id: "data", title: "Facts and rules", file: "docs/DATA.md" },
   { id: "how", title: "How it works", file: "docs/LEARNING.md" },
   { id: "decisions", title: "Decisions", file: "docs/DECISIONS.md" },

@@ -25,6 +25,8 @@ claude mcp add --transport http --scope user stackwise http://127.0.0.1:4310/api
 
 `--scope user` makes StackWise available in every Claude Code session. `claude mcp list` then shows `stackwise` as connected while StackWise is open. The card in Settings shows the same, and says so when Claude Code points at an old address.
 
+**GitHub Copilot in VS Code, Cursor, Roo Code, Codex.** In the project folder, `stackwise setup --vscode` (or `--cursor`, `--roo`, `--codex`) writes that agent's MCP config, which starts the plugin's bundled server, so StackWise's app doesn't need to be running, and an instructions file with StackWise's loop. Codex also gets the plugin's hooks. What each agent can and can't enforce: [AGENTS.md](AGENTS.md).
+
 **Any other agent.** Add an HTTP MCP server named `stackwise` at that address. Most agents take a block like this in their config:
 
 ```json

@@ -2,6 +2,10 @@ import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { AGENT_TARGET_INFO, AGENT_TARGETS, vscodeAddMcpCommand, type AgentTarget } from "@/engine/agentconfig";
+import { bundlePath, writeAgentSetup } from "@/local/agentsetup";
+import { doneCommand } from "@/local/donecheck";
+import { visualCommand } from "@/mcp/done";
 
 /**
  * `stackwise`, run in any project folder:
@@ -9,6 +13,11 @@ import path from "node:path";
  *   stackwise            open StackWise on this folder's plan (starting StackWise if it isn't running)
  *   stackwise ~/code/x   the same, for another folder
  *   stackwise setup      connect Claude Code to StackWise once, so /mcp__stackwise__pair works everywhere
+ *   stackwise setup --vscode | --cursor | --roo | --codex [folder]
+ *                        set a project up for GitHub Copilot in VS Code, Cursor, Roo Code or Codex:
+ *                        StackWise's MCP server in that agent's config, and its instructions file
+ *   stackwise done [folder]
+ *                        run the project's checks (the plugin's done check) and exit non-zero on a failure
  *   stackwise stop       stop the StackWise this command started
  *
  * StackWise itself runs from its own folder (this repo) on http://localhost:4310, in the background,
@@ -19,8 +28,9 @@ import path from "node:path";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const URL_BASE = "http://localhost:4310";
-// 127.0.0.1, not localhost, for the reason in mcpAddress (src/mcp/pairing.ts). Not imported from
-// there: this runs from any folder, where tsx can't resolve the "@/" paths.
+// 127.0.0.1, not localhost, for the reason in mcpAddress (src/mcp/pairing.ts). bin/stackwise passes
+// tsx StackWise's tsconfig, so "@/" imports work from any folder; this one stays a literal on purpose,
+// since importing pairing.ts would load the MCP server's code just to start the app.
 const MCP_URL = "http://127.0.0.1:4310/api/mcp";
 const STATE = process.env.STACKWISE_HOME || path.join(os.homedir(), ".stackwise");
 const PID_FILE = path.join(STATE, "server.pid");
@@ -98,6 +108,53 @@ function setup() {
   else say(`That didn't work. You can add it yourself: claude mcp add --transport http --scope user stackwise ${MCP_URL}`);
 }
 
+/** The folder a command acts on: the argument, else where the person ran it (pnpm runs scripts from StackWise's folder and passes the caller's in INIT_CWD). */
+function folderFrom(arg: string | undefined): string {
+  const folder = path.resolve(arg ?? (process.env.INIT_CWD || process.cwd()));
+  if (!fs.existsSync(folder) || !fs.statSync(folder).isDirectory()) throw new Error(`${folder} isn't a folder.`);
+  return folder;
+}
+
+const NEXT_STEPS: Record<AgentTarget, string> = {
+  vscode: "Open the folder in VS Code, open Copilot Chat in Agent mode, and start the stackwise server (MCP: List Servers in the Command Palette shows it).",
+  cursor: "Open the folder in Cursor; it reads .cursor/mcp.json and AGENTS.md. Check the stackwise server is on in its MCP settings.",
+  roo: "Open the folder in VS Code with Roo Code; it reads .roo/mcp.json and .roo/rules/ when the workspace opens.",
+  codex: "Run codex in the folder and trust the project when asked; then run /hooks to review and trust StackWise's hooks (changed hooks are skipped until trusted).",
+};
+
+function setupAgents(targets: AgentTarget[], folderArg: string | undefined) {
+  const folder = folderFrom(folderArg);
+  const bundle = bundlePath(ROOT);
+  if (!fs.existsSync(bundle)) throw new Error(`StackWise's MCP server isn't built at ${bundle}. Run pnpm build:plugin in ${ROOT}.`);
+  const report = writeAgentSetup(folder, targets, bundle);
+  say(`Set up ${targets.map((t) => AGENT_TARGET_INFO[t].name).join(", ")} in ${folder}:`);
+  for (const file of report.written) say(`  ${file.status.padEnd(9)} ${file.path}`);
+  for (const file of report.manual) {
+    const indent = (value: unknown) => JSON.stringify(value, null, 2).replace(/\n/g, "\n    ");
+    say(`  skipped   ${file.path}: it isn't plain JSON (comments?), so StackWise left it alone. Add this under "${file.key}":`);
+    say(file.key === "hooks" ? `    ${indent(file.entry)}` : `    "stackwise": ${indent(file.entry)}`);
+  }
+  if (report.skipped) say(`  ${report.skipped}`);
+  say();
+  say(`The server is node ${bundle}; it needs Node 20 or newer on the PATH the editor sees.`);
+  for (const target of targets) say(`${AGENT_TARGET_INFO[target].name}: ${NEXT_STEPS[target]}`);
+  if (targets.includes("vscode")) {
+    say();
+    say("To add StackWise to your VS Code profile for every workspace instead (not done for you):");
+    say(`  ${vscodeAddMcpCommand(bundle)}`);
+  }
+  say();
+  say("What each agent can and can't enforce: docs/AGENTS.md in StackWise.");
+}
+
+function done(folderArg: string | undefined) {
+  const folder = folderFrom(folderArg);
+  const bundle = bundlePath(ROOT);
+  const result = doneCommand(folder, process.env, undefined, fs.existsSync(bundle) ? visualCommand(bundle) : null);
+  for (const line of result.lines) say(line);
+  process.exitCode = result.code;
+}
+
 function stop() {
   try {
     const pid = Number(fs.readFileSync(PID_FILE, "utf8"));
@@ -110,12 +167,24 @@ function stop() {
 }
 
 async function main() {
-  const [command, arg] = process.argv.slice(2).filter((a) => a !== "--");
-  if (command === "setup") return setup();
+  const args = process.argv.slice(2).filter((a) => a !== "--");
+  const [command, arg] = args;
+  if (command === "setup") {
+    const flags = args.slice(1).filter((a) => a.startsWith("--"));
+    const unknown = flags.filter((f) => !AGENT_TARGETS.includes(f.slice(2) as AgentTarget));
+    if (unknown.length) throw new Error(`Unknown option ${unknown.join(", ")}. Use --vscode, --cursor, --roo or --codex, or nothing for Claude Code.`);
+    if (!flags.length) return setup();
+    return setupAgents(flags.map((f) => f.slice(2) as AgentTarget), args.slice(1).find((a) => !a.startsWith("--")));
+  }
+  if (command === "done") return done(arg);
   if (command === "stop") return stop();
   if (command === "help" || command === "--help" || command === "-h") {
     say("stackwise [folder]   open StackWise on a project (the current folder by default)");
     say("stackwise setup      connect Claude Code to StackWise once");
+    say("stackwise setup --vscode | --cursor | --roo | --codex [folder]");
+    say("                     set a project up for GitHub Copilot in VS Code, Cursor, Roo Code or Codex");
+    say("stackwise done [folder]");
+    say("                     run the project's checks; exits non-zero with the failing output");
     say("stackwise stop       stop the StackWise this command started");
     return;
   }

@@ -51,6 +51,8 @@ Open http://localhost:4310. Then, if you like:
 ```bash
 pnpm link --global   # adds the `stackwise` command (run `pnpm setup` once first on a new machine)
 stackwise setup      # once: connects Claude Code to StackWise
+stackwise setup --vscode   # in a project: sets it up for GitHub Copilot in VS Code (or --cursor, --roo, --codex)
+stackwise done       # in a project: runs its typecheck, lint and test scripts; exits non-zero on a failure
 stackwise            # in any project folder: starts StackWise in the background and opens that project's plan
 stackwise stop
 pnpm app:build       # builds the Mac app yourself, into release/
@@ -135,9 +137,14 @@ Or, inside Claude Code: `/plugin install stackwise --marketplace Mikey-Ku/StackW
 - **The install guard.** Before Claude runs `npm`, `pnpm`, `yarn` or `bun` to add a package, StackWise looks up the service behind it (from the install commands in each service's sourced setup steps) and checks it against the plan. It stops the install only when the rules block that service next to the rest of the plan, or when it would quietly replace a service the plan picked, and tells Claude how to check and record the change instead. Packages StackWise doesn't know go through. The same check runs when Claude edits `package.json` by hand.
 - **Live commands wait for you.** Production deploys, pushes to a remote database and new paid projects come back to you as a question; previews and local runs go through.
 - **The done check.** When Claude says it's finished, StackWise runs the project's typecheck, lint and test scripts and sends Claude back with what failed, up to three times. It runs only if the session changed something.
+- **The visual check.** For a web app, the done check also starts the app, opens its pages in headless Chrome, and fails on a page that errors, answers 500 or shows nothing. Screenshots are saved so Claude can look at the page, and each run says how much a page changed since the last good one. On an app with planted bugs it caught 9 of 9 and failed none of 3 healthy pages (`pnpm eval:visual`, [docs/VISUAL.md](docs/VISUAL.md)).
 - **Session start.** Claude starts every session knowing the plan's stack and its open problems.
 
 How it's built: [docs/PLUGIN.md](docs/PLUGIN.md).
+
+### Copilot, Cursor, Roo Code and Codex
+
+`stackwise setup --vscode`, `--cursor`, `--roo` or `--codex` in a project writes that agent's MCP config (starting the same bundled server as the plugin) and an instructions file that asks it to follow the plugin's loop: check the stack before installing or switching a service, never deploy without a yes, and run `stackwise done` before saying it's finished. Codex reads Claude Code's hook format, so it also gets the install guard, the done check and the session summary as real hooks. Copilot, Cursor and Roo Code get the loop as instructions only, which a model can skip. The table of what each agent can and can't enforce, and what has and hasn't been run in each, is in [docs/AGENTS.md](docs/AGENTS.md).
 
 ## Keeping the facts true
 

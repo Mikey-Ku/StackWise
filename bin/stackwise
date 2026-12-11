@@ -8,4 +8,5 @@ while [ -L "$self" ]; do
   case "$target" in /*) self="$target" ;; *) self="$(dirname "$self")/$target" ;; esac
 done
 ROOT="$(cd "$(dirname "$self")/.." && pwd)"
-exec "$ROOT/node_modules/.bin/tsx" "$ROOT/scripts/stackwise.ts" "$@"
+# --tsconfig: StackWise's "@/" paths resolve from any folder, not just StackWise's own.
+exec "$ROOT/node_modules/.bin/tsx" --tsconfig "$ROOT/tsconfig.json" "$ROOT/scripts/stackwise.ts" "$@"
