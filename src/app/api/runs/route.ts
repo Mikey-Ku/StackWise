@@ -7,6 +7,7 @@ import { checkLoop, planTasks, waves } from "@/engine/loops";
 import { PLAN_FILE } from "@/engine/names";
 import { LOOP_ID } from "@/engine/share";
 import { stackwiseHome } from "@/local/home";
+import { runnerMemory } from "@/local/memory";
 import { listRuns, readRun, startRun, stopRun } from "@/local/runner";
 import { localOnly, readJson } from "@/mcp/local";
 import { homeRegistry, PLAN_ID, toProjectPlanFile } from "@/mcp/registry";
@@ -74,7 +75,7 @@ export async function POST(request: Request) {
 
   const index = indexCatalog(loadCatalog());
   try {
-    const run = startRun({ home: stackwiseHome(), index, planId, plan: record.plan, tasks: planTasks(index, record.plan), loopId, loop, projectDir: resolved.path, pluginDir: pluginDir(), ...claudeBin() });
+    const run = startRun({ home: stackwiseHome(), index, planId, plan: record.plan, tasks: planTasks(index, record.plan), loopId, loop, projectDir: resolved.path, pluginDir: pluginDir(), ...claudeBin(), hooks: runnerMemory(stackwiseHome(), index, planId, record.plan) });
     return Response.json({ run });
   } catch (error) {
     return Response.json({ error: (error as Error).message }, { status: 409 });

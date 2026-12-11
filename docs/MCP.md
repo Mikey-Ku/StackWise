@@ -256,6 +256,14 @@ Gives a project folder with no `stackwise.plan.json` its first plan: `app_name`,
  "plan": {"app": "Fade", "verdict": "warning", "stack": ["framework: Next.js", "hosting: Vercel", "database: Supabase", "login: Supabase Auth"], "...": "as get_plan's summary"}}
 ```
 
+### `record_lesson`
+
+Saves one thing an agent learned the hard way, for the next agent on the same service (`options`) or part (`slots`): under 300 characters, kept once. `disputes_fact` marks a lesson that says a fact is wrong; it waits for the person's review and isn't handed out. See docs/MEMORY.md.
+
+### `get_playbook`
+
+Everything StackWise knows about working with one service: sourced setup steps and variables, what the guard holds for the person on it, lessons with their pass rates, disputed facts waiting for review, and its track record across runs.
+
 ### `design_loop`
 
 Adds, changes or removes an agent loop in the shared plan (docs/LOOPS.md): `name`, `goal`, `tasks` (ids from `get_build_plan`), `checks`, `max_turns`, `budget_usd`, `parallel`, `model`. Leave out `loop_id` to add one; `remove: true` with `loop_id` deletes it. Returns the loop, its problems (blocked or warning, by plain rules) and the waves it would run in. It never starts a run: that's the person's call, from StackWise.

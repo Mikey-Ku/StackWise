@@ -210,3 +210,9 @@ export function liveReason(found: LiveCommand[]): string {
   const lines = found.map((f) => `\`${f.command}\` is ${f.what} on ${f.host}.`);
   return ["StackWise holds commands that change something live until you say yes.", ...lines, "A preview deploy or a local run needs no approval."].join(" ");
 }
+
+/** What the guard holds for the person on one host, by the host's name as a service calls itself ("Vercel", "Supabase Database"). */
+export function heldOn(serviceName: string): string[] {
+  const name = serviceName.toLowerCase();
+  return [...new Set(LIVE_COMMANDS.filter((c) => name.includes(c.host.toLowerCase().replace(/\.io$/, ""))).map((c) => c.what))];
+}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fixtureIndex, fixtureOptions } from "@/engine/test-fixtures";
 import type { Option } from "@/engine/schema";
-import { MAX_RETURNS, sessionChanged } from "./done";
+import { MAX_RETURNS, sessionChanged, type SessionState } from "./done";
 import { decideDone, decideEdit, decideHook, hookOutput, startOutput } from "./hook";
 
 const options: Option[] = fixtureOptions.map((o) => (o.id === "db-file" ? { ...o, setup: [...o.setup, { step: "npm install filedb", env: [], source: "https://example.com/install" }] } : o));
@@ -73,19 +73,19 @@ describe("package.json edited by hand", () => {
 describe("session start", () => {
   it("gives Claude the plan's stack and how the guards work", () => {
     const starts: string[] = [];
-    const out = JSON.parse(startOutput(index, "/code/fade", read, "s9", (_dir, session) => starts.push(session)));
+    const out = JSON.parse(startOutput(index, "/code/fade", read, "s9", (_dir, session) => starts.push(session), null));
     expect(starts).toEqual(["s9"]);
     expect(out.hookSpecificOutput.hookEventName).toBe("SessionStart");
     expect(out.hookSpecificOutput.additionalContext).toContain("StackWise plan for Fade");
     expect(out.hookSpecificOutput.additionalContext).toContain("check_stack");
-    expect(startOutput(index, "/code/other", read)).toBe("");
+    expect(startOutput(index, "/code/other", read, undefined, undefined, null)).toBe("");
   });
 });
 
 describe("the done check", () => {
   const pkg = JSON.stringify({ scripts: { test: "vitest run", lint: "eslint .", dev: "next dev" } });
   const files = (file: string) => (file === "/code/fade/package.json" ? pkg : read(file));
-  const base = { read: files, changed: () => true, env: {}, state: (_d: string, session: string) => ({ session, returns: 0 }), save: () => {} };
+  const base = { memoryHome: null, read: files, changed: () => true, env: {}, state: (_d: string, session: string) => ({ session, returns: 0 }), save: () => {} };
 
   it("runs lint then test with the project's package manager, and lets Claude stop when they pass", () => {
     const ran: string[] = [];
@@ -125,5 +125,36 @@ describe("what counts as the session's own change", () => {
     expect(sessionChanged("/code/fade", { session: "s", returns: 0, start: "abc" }, () => "abc")).toBe(false);
     expect(sessionChanged("/code/fade", { session: "s", returns: 0, start: "abc" }, () => "def")).toBe(true);
     expect(sessionChanged("/not/git", { session: "s", returns: 0, start: "abc" }, () => null)).toBe(true);
+  });
+});
+
+describe("memory in a session", () => {
+  it("hands out lessons at the start and credits them once with the session's outcome", async () => {
+    const { mkdtempSync, rmSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const { saveLesson, readLessons, readOutcomes } = await import("@/local/memory");
+    const home = mkdtempSync(join(tmpdir(), "sw-hook-mem-"));
+    try {
+      const { lesson } = saveLesson(home, { text: "Keep the file database on a disk that survives deploys.", slots: ["database"], source: "agent" });
+      const handed: string[][] = [];
+      const out = JSON.parse(startOutput(index, "/code/fade", read, "s5", (_d, _s, ids) => handed.push(ids), home));
+      expect(out.hookSpecificOutput.additionalContext).toContain("Keep the file database on a disk that survives deploys. (new)");
+      expect(handed).toEqual([[lesson.id]]);
+
+      const pkg = JSON.stringify({ scripts: { test: "vitest run" } });
+      const files = (file: string) => (file === "/code/fade/package.json" ? pkg : read(file));
+      let state: SessionState = { session: "s5", returns: 0, lessons: [lesson.id] };
+      const deps = { memoryHome: home, index, read: files, changed: () => true, env: {}, state: () => state, save: (_d: string, s: SessionState) => {
+          state = s;
+        }, run: () => ({ status: 0, output: "" }) };
+      decideDone({ session_id: "s5" }, "/code/fade", deps);
+      decideDone({ session_id: "s5" }, "/code/fade", deps);
+      expect(readLessons(home)[0]).toMatchObject({ wins: 1, losses: 0 });
+      expect(readOutcomes(home)).toHaveLength(1);
+      expect(readOutcomes(home)[0]).toMatchObject({ run: "session:s5", passed: true, task: "session" });
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
   });
 });

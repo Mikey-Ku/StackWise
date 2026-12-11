@@ -74,7 +74,7 @@ Everything works without an API key. For an AI that reads your description, answ
 3. Search. For your answers, size and priority, StackWise scores every stack (branch and bound, tested against brute force) and shows the best one with its close calls, so you see what nearly won and why.
 4. The canvas is a view of that result. Swap a part and the rules run again; every line's mark is a verdict, not a drawing.
 5. AI, optionally, has three jobs: read your description (its guesses must quote words that are really there), explain the computed plan, and draft new facts for review. It never decides compatibility.
-6. Your agent gets the plan over MCP: the same engine, 17 tools, no verdicts of its own.
+6. Your agent gets the plan over MCP: the same engine, 19 tools, no verdicts of its own.
 
 On disk:
 
@@ -106,6 +106,10 @@ The tool reference, with an example call and response for each tool, is in [docs
 ### Agent loops
 
 A loop is part of the plan: a goal, the build tasks it covers, the commands that prove it's done, a budget and a turn limit. StackWise checks it by plain rules (tasks that exist, what each needs first, no check that deploys) and runs it by starting headless Claude Code for each task, in order or, for tasks that don't depend on each other, at the same time in git worktrees. A task passes only when StackWise's own run of the checks passes, not when the agent says so. Claude can set loops up with `design_loop`; running one is your call, from the Loops panel in the dock, which shows the loop's problems and order as you edit it and each task live while it runs. See [docs/LOOPS.md](docs/LOOPS.md).
+
+### Memory
+
+Agents leave lessons for the next one (`record_lesson`), and StackWise keeps score with the checks: lessons that come with passing runs are handed out more, ones that keep coming with failures are retired. `get_playbook` gives an agent everything known about one service or host: sourced setup steps, what waits for your approval, lessons with their records, and how runs on it have gone. Lessons never change a verdict. See [docs/MEMORY.md](docs/MEMORY.md).
 
 ### The Claude Code plugin
 

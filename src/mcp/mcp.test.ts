@@ -94,9 +94,11 @@ describe("MCP server", () => {
         "get_build_plan",
         "get_option",
         "get_plan",
+        "get_playbook",
         "get_test_plan",
         "list_parts",
         "recommend_stack",
+        "record_lesson",
         "search_options",
         "send_message",
         "setup_steps",
@@ -124,6 +126,23 @@ describe("MCP server", () => {
     const removed = await call("design_loop", { loop_id: "loop-build-the-backend", remove: true });
     expect(removed.data.removed).toBe("loop-build-the-backend");
     expect(registry.read("p1")?.plan.loops).toEqual({});
+  });
+
+  it("saves a lesson once, refuses one about nothing, and hands it out in the service's playbook", async () => {
+    await connect(null);
+    const saved = await call("record_lesson", { text: "Set every env var on the host before the first build.", options: ["host-serverless"] });
+    expect(saved.data.added).toBe(true);
+    const again = await call("record_lesson", { text: "set every env var on the host before the first build", options: ["host-serverless"] });
+    expect(again.data.added).toBe(false);
+    expect((await call("record_lesson", { text: "Something useful to know here." })).isError).toBe(true);
+    expect((await call("record_lesson", { text: "Something useful to know here.", options: ["host-nope"] })).isError).toBe(true);
+    await call("record_lesson", { text: "The free tier sleeps after 15 minutes, not 30.", options: ["host-serverless"], disputes_fact: { option: "host-serverless", fact: "sleeps" } });
+    const book = await call("get_playbook", { option: "host-serverless" });
+    expect(book.data.name).toBeTruthy();
+    expect(book.data.lessons.map((l: { text: string }) => l.text)).toEqual(["Set every env var on the host before the first build. (new)"]);
+    expect(book.data.disputed_facts_waiting_for_review).toEqual([{ fact: "sleeps", says: "The free tier sleeps after 15 minutes, not 30." }]);
+    expect(book.data.track_record).toMatchObject({ tasks: 0, passed: 0 });
+    expect(fs.existsSync(path.join(dir, "memory", "lessons.json"))).toBe(true);
   });
 
   it("only starts a plan where a project folder can take one", async () => {

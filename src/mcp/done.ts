@@ -99,11 +99,14 @@ export function fingerprint(dir: string): string | null {
     .slice(0, 16);
 }
 
-interface SessionState {
+export interface SessionState {
   session: string;
   returns: number;
   /** The fingerprint when the session started. */
   start?: string | null;
+  /** Lessons the session start handed Claude, credited once with the session's outcome. */
+  lessons?: string[];
+  credited?: boolean;
 }
 
 const stateFile = (dir: string) => path.join(dir, STATE_DIR, "done-check.json");
@@ -143,7 +146,7 @@ export function failReason(runs: CheckRun[], returns: number): string {
   return [
     `StackWise's done check: \`${failed.command}\` failed, so the work isn't finished yet.`,
     passed.length ? `Passed first: ${passed.map((c) => `\`${c}\``).join(", ")}.` : "",
-    `Fix the cause (not the check), then finish again. This is return ${returns} of ${MAX_RETURNS}.`,
+    `Fix the cause (not the check), then finish again. This is return ${returns} of ${MAX_RETURNS}. Once it passes, if the cause would trip up the next agent working with this service, save it with record_lesson.`,
     `Last lines of its output:\n${failed.tail ?? ""}`,
   ]
     .filter(Boolean)
