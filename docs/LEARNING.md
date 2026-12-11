@@ -28,7 +28,7 @@ Facts about services live in JSON files; rules read those facts to decide whethe
 | 11 | `src/components/store.ts` | Every saved plan, undo and redo, share links and imports, as a pure reducer; `~/.stackwise` on disk is the record (`src/local/`). |
 | 12 | `src/components/*`, `src/app/*` | The workspace (canvas, chat pane, panels) and the pages (Projects, Settings, Learn, Documentation, Review). |
 | 13 | `src/mcp/*` | The MCP server: 20 tools over the engine, pairing with a coding agent, shared plans, and the Claude Code plugin's server and install guard. |
-| 14 | `electron/*` | The Mac app around it all. |
+| 14 | `electron/*` | The Mac app around it all, and its terminal pane: shells and Claude Code sessions in node-pty, behind a narrow bridge (`terminal-core.cjs` holds the rules). |
 | 15 | `scripts/*` | Evals, the source checker and the option drafter. |
 
 ## Following one app through

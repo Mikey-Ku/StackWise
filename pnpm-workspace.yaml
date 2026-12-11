@@ -5,5 +5,7 @@ allowBuilds:
   sharp: false
   # Electron's install script downloads its binary.
   electron: true
+  # The terminal pane's pty (electron/terminal.cjs). Its install script picks the prebuilt N-API binary.
+  node-pty: true
   # Windows installer tooling pulled in by electron-builder; the app is built for Mac only.
   electron-winstaller: false
