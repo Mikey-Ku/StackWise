@@ -18,7 +18,7 @@ It needs Node 20 or newer on the PATH. Plans are the same files the app uses, in
 | `plugin/.mcp.json` | Starts `node ${CLAUDE_PLUGIN_ROOT}/server/stackwise.mjs` |
 | `plugin/server/stackwise.mjs` | The server, the engine and the whole catalog in one file (about 1.2 MB) |
 | `plugin/hooks/hooks.json` | PreToolUse on Bash: `node .../stackwise.mjs guard` |
-| `plugin/skills/plan` | `/stackwise:plan`: reads the project, asks what it can't tell, `start_plan` writes `stackwise.plan.json` |
+| `plugin/skills/plan` | `/stackwise:plan`: reads the project (`read_repo`), asks what it can't tell, `start_plan` writes `stackwise.plan.json` |
 | `plugin/skills/check` | `/stackwise:check [change]`: the stack or one swap, with fixes, sources and cost |
 | `plugin/skills/build` | `/stackwise:build`: `export_project` writes the spec, tasks with test plans and an agent per part |
 | `plugin/agents/stack-guard.md` | Checks and records any stack change |

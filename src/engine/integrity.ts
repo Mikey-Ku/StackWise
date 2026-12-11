@@ -1,4 +1,5 @@
 import { evaluateCapabilityRule, factSlots, indexCatalog, ruleSlots } from "./evaluate";
+import { checkRepoSignals } from "./repoplan";
 import type { Catalog, FactDef, FactValue, Learn, PlanInput, Selection, SlotId } from "./schema";
 
 /**
@@ -150,7 +151,9 @@ export function checkCatalog(catalog: Catalog): string[] {
     }
   }
 
-  for (const text of strings([catalog.needs, catalog.capabilityRules, catalog.productRules, catalog.slots, catalog.facts, catalog.learn])) {
+  if (catalog.repoSignals) problems.push(...checkRepoSignals(index, catalog.repoSignals));
+
+  for (const text of strings([catalog.needs, catalog.capabilityRules, catalog.productRules, catalog.slots, catalog.facts, catalog.learn, catalog.repoSignals ?? {}])) {
     if (text.includes("\u2014")) problems.push(`rules, questions or teaching text contain an em dash: "${text.slice(0, 60)}"`);
   }
 

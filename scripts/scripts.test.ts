@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { fixtureCatalog } from "@/engine/test-fixtures";
 import { formatComparison, scoreMethod, type EvalCase } from "./eval-core";
 import { htmlToText } from "./lib";
+import { formatRepoScore, ratio, repoCasesSchema, scoreRepoCases, type RepoCase } from "./repo-import-core";
 import { iconCandidates, readableHex, sniffImage } from "./logos";
 import { applyChecks, changesMarkdown, checkPrompt, claimsBySource } from "./source-check-core";
 
@@ -109,5 +110,39 @@ describe("logos", () => {
     expect(readableHex("FFFFFF")).toBe("15171A");
     expect(readableHex("F7DF1E")).toBe("15171A");
     expect(readableHex("635BFF")).toBe("635BFF");
+  });
+});
+
+describe("repo import eval scoring", () => {
+  const base = { repo: "acme/app", commit: "a".repeat(40), description: "", notes: "" };
+  const cases: RepoCase[] = [
+    { ...base, id: "one", labels: { framework: "nextjs", hosting: "vercel", database: "neon" }, reviewed: true },
+    { ...base, id: "two", labels: { framework: "nextjs" }, reviewed: false },
+  ];
+
+  it("counts a right pick, a wrong pick (also a miss when there was a label), a miss, and a question", () => {
+    const score = scoreRepoCases(cases, [
+      { id: "one", picks: { framework: "nextjs", hosting: "netlify" }, questions: ["database"] },
+      { id: "two", picks: { framework: "nextjs", payments: "stripe" }, questions: [] },
+    ]);
+    expect(score).toMatchObject({ cases: 2, unreviewed: 1, labeled: 4, askedOnLabeled: 1, overall: { right: 2, wrongPick: 2, missed: 2 } });
+    expect(score.perSlot.framework).toEqual({ right: 2, wrongPick: 0, missed: 0 });
+    expect(score.perSlot.hosting).toEqual({ right: 0, wrongPick: 1, missed: 1 });
+    expect(score.perSlot.payments).toEqual({ right: 0, wrongPick: 1, missed: 0 });
+    const text = formatRepoScore(score);
+    expect(text).toMatch(/^PROVISIONAL: 1 of 2 cases/);
+    expect(text).toContain("Parts named correctly: 2/4 (50.0%)");
+    expect(text).toContain("one database: label neon, picked (asked)");
+    expect(text).not.toContain("\u2014");
+  });
+
+  it("prints fractions, and n/a when there is nothing to divide", () => {
+    expect(ratio(2, 3)).toBe("2/3 (66.7%)");
+    expect(ratio(0, 0)).toBe("n/a");
+  });
+
+  it("refuses a case without a pinned commit or with an unknown part", () => {
+    expect(() => repoCasesSchema.parse([{ ...base, id: "x", commit: "main", labels: {}, reviewed: false }])).toThrow();
+    expect(() => repoCasesSchema.parse([{ ...base, id: "x", labels: { backend: "x" }, reviewed: false }])).toThrow();
   });
 });

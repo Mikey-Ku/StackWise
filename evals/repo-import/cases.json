@@ -1,0 +1,320 @@
+[
+  {
+    "id": "vercel-nextjs-subscription-payments",
+    "repo": "vercel/nextjs-subscription-payments",
+    "commit": "bdd0813206e47e6b218d42f15a7976c8a0d3c3eb",
+    "description": "Vercel's subscription starter: Next.js, Supabase for data and login, Stripe Checkout.",
+    "labels": {
+      "framework": "nextjs",
+      "hosting": "vercel",
+      "database": "supabase-db",
+      "login": "supabase-auth",
+      "payments": "stripe"
+    },
+    "notes": "Hosting from the README's Deploy with Vercel button and setup steps; there is no vercel.json.",
+    "reviewed": false
+  },
+  {
+    "id": "vercel-ai-chatbot",
+    "repo": "vercel/ai-chatbot",
+    "commit": "a8989b522fa3672a2ae52f053105e40993b36ca1",
+    "description": "Vercel's AI chatbot template.",
+    "labels": {
+      "framework": "nextjs",
+      "hosting": "vercel",
+      "database": "neon"
+    },
+    "notes": "README: Neon Serverless Postgres for chat history (code uses the postgres driver with Drizzle). Login is Auth.js, files are Vercel Blob, models go through the Vercel AI Gateway: none is a StackWise option, so those parts are labeled empty.",
+    "reviewed": false
+  },
+  {
+    "id": "shadcn-taxonomy",
+    "repo": "shadcn-ui/taxonomy",
+    "commit": "298a8857c7128a0d121e7f699dfd729f23b3966d",
+    "description": "shadcn's archived Next.js 13 app experiment.",
+    "labels": {
+      "framework": "nextjs",
+      "hosting": "vercel",
+      "database": "planetscale",
+      "payments": "stripe",
+      "email": "postmark"
+    },
+    "notes": "README: NextAuth.js (no StackWise option), Prisma on PlanetScale, Stripe. Hosting: not stated in the README; labeled Vercel because the app ships @vercel/analytics and @vercel/og, which only run there. Postmark sends the login emails (lib/auth.ts).",
+    "reviewed": false
+  },
+  {
+    "id": "mickasmt-next-saas-stripe-starter",
+    "repo": "mickasmt/next-saas-stripe-starter",
+    "commit": "c6df229ae73c207e87356d5e592779c511a9b56d",
+    "description": "SaaS starter with Better Auth, Drizzle on Neon and Stripe.",
+    "labels": {
+      "framework": "nextjs",
+      "hosting": "vercel",
+      "database": "neon",
+      "login": "better-auth",
+      "payments": "stripe"
+    },
+    "notes": "Hosting from content/docs/deployment.mdx (Deploy the starter on Vercel). Resend and Sentry are listed as paid-version features, not in this repo.",
+    "reviewed": false
+  },
+  {
+    "id": "ixartz-saas-boilerplate",
+    "repo": "ixartz/SaaS-Boilerplate",
+    "commit": "e3952a7ed5b0ef172ac4363c4644b8c334d1094b",
+    "description": "SaaS boilerplate with Clerk, Drizzle and Sentry.",
+    "labels": {
+      "framework": "nextjs",
+      "database": "neon",
+      "login": "clerk",
+      "monitoring": "sentry"
+    },
+    "notes": "README: production database on Neon (PGlite locally, pg driver). The README names no host. No payments in the free version.",
+    "reviewed": false
+  },
+  {
+    "id": "nextjs-saas-starter",
+    "repo": "nextjs/saas-starter",
+    "commit": "6e33e58b1e553a41fe22e6b941a7229a002de361",
+    "description": "Next.js SaaS starter with its own email and password login and Stripe.",
+    "labels": {
+      "framework": "nextjs",
+      "hosting": "vercel",
+      "payments": "stripe"
+    },
+    "notes": "README: Postgres with Drizzle, any provider (local Docker or remote), so database is labeled empty. Login is the app's own JWT cookies. Hosting from the README's Deploy to Vercel section.",
+    "reviewed": false
+  },
+  {
+    "id": "timlrx-tailwind-nextjs-starter-blog",
+    "repo": "timlrx/tailwind-nextjs-starter-blog",
+    "commit": "b45bef66b40c63b6f57c15ee8cd090682238df4c",
+    "description": "A Next.js blog template.",
+    "labels": {
+      "framework": "nextjs",
+      "hosting": "vercel",
+      "analytics": "umami"
+    },
+    "notes": "Hosting: the README's first deploy option and the demo are Vercel, but the repo also ships a GitHub Pages workflow; labeled Vercel, worth a second look. Analytics: data/siteMetadata.js turns on Umami (the others are commented out).",
+    "reviewed": false
+  },
+  {
+    "id": "umami",
+    "repo": "umami-software/umami",
+    "commit": "71b7be542490e6b7b342e4cf6873af592fbc1833",
+    "description": "Umami, the web analytics product itself.",
+    "labels": {
+      "framework": "nextjs"
+    },
+    "notes": "Self-hosted on any host: the repo has vercel.json, netlify.toml and a Dockerfile, so hosting is labeled empty. Database is PostgreSQL on any provider (and ClickHouse), labeled empty.",
+    "reviewed": false
+  },
+  {
+    "id": "nextauth-example",
+    "repo": "nextauthjs/next-auth-example",
+    "commit": "39ff2b7a375c240a4741866b3818d80fc8edaa5c",
+    "description": "The Auth.js example app.",
+    "labels": {
+      "framework": "nextjs"
+    },
+    "notes": "Login is Auth.js (no StackWise option). The demo runs on Vercel, but the repo ships a Dockerfile and points to generic deployment docs, so hosting is labeled empty.",
+    "reviewed": false
+  },
+  {
+    "id": "next-netlify-starter",
+    "repo": "netlify-templates/next-netlify-starter",
+    "commit": "5b02999659497eff9211f01f4f5adfd89d57c62a",
+    "description": "Netlify's minimal Next.js starter.",
+    "labels": {
+      "framework": "nextjs",
+      "hosting": "netlify"
+    },
+    "notes": "",
+    "reviewed": false
+  },
+  {
+    "id": "full-stack-fastapi-template",
+    "repo": "fastapi/full-stack-fastapi-template",
+    "commit": "a79cf1cd4c4b3884b24a9361844726736ae423fb",
+    "description": "FastAPI backend with a React (Vite) frontend, Postgres and Docker Compose.",
+    "labels": {
+      "framework": "fastapi",
+      "monitoring": "sentry"
+    },
+    "notes": "Two frameworks: FastAPI (backend) and React with Vite (frontend); labeled FastAPI as the app's server. Hosting is FastAPI Cloud or self-hosted Docker Compose (no StackWise option). Postgres on any provider, email over SMTP.",
+    "reviewed": false
+  },
+  {
+    "id": "blazity-next-enterprise",
+    "repo": "Blazity/next-enterprise",
+    "commit": "7ac53a55bd38c089c5ac420707cfa1f263aee5ec",
+    "description": "Enterprise Next.js boilerplate.",
+    "labels": {
+      "framework": "nextjs",
+      "hosting": "vercel"
+    },
+    "notes": "README's first deployment option is Vercel and the repo has vercel.json; Terraform for AWS is an alternative in their docs.",
+    "reviewed": false
+  },
+  {
+    "id": "vercel-platforms",
+    "repo": "vercel/platforms",
+    "commit": "ec12e65709c8263dd3462c4d33261851b8a3157d",
+    "description": "Multi-tenant Next.js app with subdomains.",
+    "labels": {
+      "framework": "nextjs",
+      "hosting": "vercel"
+    },
+    "notes": "Data is in Upstash Redis and analytics is Vercel Analytics: neither is a StackWise option.",
+    "reviewed": false
+  },
+  {
+    "id": "clerk-nextjs-demo-app-router",
+    "repo": "clerk/clerk-nextjs-demo-app-router",
+    "commit": "9e5619c2a22d2db2adf76271fe32f65e8d3c0183",
+    "description": "Clerk's Next.js App Router starter.",
+    "labels": {
+      "framework": "nextjs",
+      "hosting": "vercel",
+      "login": "clerk"
+    },
+    "notes": "Hosting from the README's Deploy with Vercel button.",
+    "reviewed": false
+  },
+  {
+    "id": "convex-tutorial",
+    "repo": "get-convex/convex-tutorial",
+    "commit": "59143ccb4b33c50deddaf72b91776e05e706ec69",
+    "description": "Convex's chat app tutorial, a Vite React app.",
+    "labels": {
+      "framework": "react-vite",
+      "database": "convex"
+    },
+    "notes": "The convex/ folder is created while following the tutorial; the convex package is already a dependency.",
+    "reviewed": false
+  },
+  {
+    "id": "supabase-nextjs-openai-doc-search",
+    "repo": "supabase-community/nextjs-openai-doc-search",
+    "commit": "50d6bb71706b50a83c2a52dc4a7d3e426ac34adf",
+    "description": "Doc search over MDX pages with OpenAI and pgvector on Supabase.",
+    "labels": {
+      "framework": "nextjs",
+      "hosting": "vercel",
+      "database": "supabase-db",
+      "ai": "openai"
+    },
+    "notes": "Hosting from the README's Deploy section (Vercel with the Supabase integration).",
+    "reviewed": false
+  },
+  {
+    "id": "openai-realtime-console",
+    "repo": "openai/openai-realtime-console",
+    "commit": "ab8b8f5852b47ec1b9ef73bf566851d0eeafddbb",
+    "description": "OpenAI's Realtime API console: an Express server with a React client served through Vite.",
+    "labels": {
+      "framework": "express",
+      "ai": "openai"
+    },
+    "notes": "server.js is Express with Vite middleware. It calls OpenAI with fetch, so the only trace is OPENAI_API_KEY in .env.example.",
+    "reviewed": false
+  },
+  {
+    "id": "precedent",
+    "repo": "steven-tey/precedent",
+    "commit": "3be40205d7cdf56082cd284f07f12251b9208f79",
+    "description": "Steven Tey's Next.js starter with Clerk.",
+    "labels": {
+      "framework": "nextjs",
+      "hosting": "vercel",
+      "login": "clerk"
+    },
+    "notes": "Analytics is Vercel Analytics, not a StackWise option.",
+    "reviewed": false
+  },
+  {
+    "id": "once-campfire",
+    "repo": "basecamp/once-campfire",
+    "commit": "8a58768a38d3a6e77cdedcf4a0d39fef66e0fe93",
+    "description": "Basecamp's Campfire chat app, Rails.",
+    "labels": {
+      "framework": "rails",
+      "database": "sqlite-file",
+      "monitoring": "sentry"
+    },
+    "notes": "Gemfile: sqlite3, sentry-rails, resque on Redis. Deployed with ONCE or Docker on your own machine, which is no StackWise option.",
+    "reviewed": false
+  },
+  {
+    "id": "resend-nextjs-app-router-example",
+    "repo": "resend/resend-nextjs-app-router-example",
+    "commit": "2ecee0c06f62ad50dbc47c6572adcbd8dadd2f3f",
+    "description": "Resend's Next.js App Router example.",
+    "labels": {
+      "framework": "nextjs",
+      "hosting": "vercel",
+      "email": "resend"
+    },
+    "notes": "",
+    "reviewed": false
+  },
+  {
+    "id": "kolbysisk-next-supabase-stripe-starter",
+    "repo": "KolbySisk/next-supabase-stripe-starter",
+    "commit": "9839fd47d282b1b41a80fb82efea80ac7d1080bc",
+    "description": "Next.js starter with Supabase, Stripe and Resend.",
+    "labels": {
+      "framework": "nextjs",
+      "hosting": "vercel",
+      "database": "supabase-db",
+      "login": "supabase-auth",
+      "payments": "stripe",
+      "email": "resend"
+    },
+    "notes": "Analytics is Vercel Analytics, not a StackWise option.",
+    "reviewed": false
+  },
+  {
+    "id": "boxyhq-saas-starter-kit",
+    "repo": "boxyhq/saas-starter-kit",
+    "commit": "abc9b686823cbfb4973c79bc36fea37a3244be6c",
+    "description": "BoxyHQ's enterprise SaaS starter.",
+    "labels": {
+      "framework": "nextjs",
+      "payments": "stripe",
+      "monitoring": "sentry"
+    },
+    "notes": "README offers Vercel, Heroku and DigitalOcean deploy buttons, so hosting is labeled empty. Postgres on any provider, NextAuth login, email over SMTP (nodemailer), Mixpanel analytics: none is a StackWise option.",
+    "reviewed": false
+  },
+  {
+    "id": "dzlau-stripe-supabase-saas-template",
+    "repo": "dzlau/stripe-supabase-saas-template",
+    "commit": "7efcba25d7aa9f37579a2beb24c50cb49a713246",
+    "description": "Next.js SaaS template with Supabase auth, Drizzle on Postgres and Stripe.",
+    "labels": {
+      "framework": "nextjs",
+      "hosting": "vercel",
+      "database": "supabase-db",
+      "login": "supabase-auth",
+      "payments": "stripe"
+    },
+    "notes": "Database: the README says any Postgres works but its setup uses Supabase's; labeled Supabase, worth a second look. Hosting from the README's Deploy on Vercel section (create-next-app's text).",
+    "reviewed": false
+  },
+  {
+    "id": "razikus-supabase-nextjs-template",
+    "repo": "Razikus/supabase-nextjs-template",
+    "commit": "d519bf18d747bc0956346910414db68adb5a45bf",
+    "description": "Supabase SaaS template: a Next.js app in nextjs/ and an Expo app in supabase-expo-template/.",
+    "labels": {
+      "framework": "nextjs",
+      "hosting": "vercel",
+      "database": "supabase-db",
+      "login": "supabase-auth",
+      "files": "supabase-storage",
+      "mobile": "expo"
+    },
+    "notes": "Files: uploads go to Supabase Storage (nextjs/src/lib/supabase/unified.ts). Hosting from the README's deploy to Vercel steps. Payments labeled empty: nextjs/package.json lists the Paddle SDKs, but no code in nextjs/src uses them.",
+    "reviewed": false
+  }
+]

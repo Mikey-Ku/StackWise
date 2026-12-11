@@ -7,6 +7,8 @@ Two questions StackWise should be able to answer with numbers:
 
 Both read the same cases from `prefill-cases.json`.
 
+A third eval, `pnpm eval:repo-import`, measures how well StackWise reads an existing project into a plan. It has its own cases in `repo-import/cases.json` and its own results; see the section at the end.
+
 ## Who writes the cases
 
 Michael writes every case. Claude does not generate eval questions or answers for this project. The harness, the grader and its tests exist; the cases file is empty on purpose.
@@ -52,3 +54,10 @@ Michael writes every case. Claude does not generate eval questions or answers fo
 `eval:plain-llm` uses each case's expected answers as confirmed answers, asks Claude to pick one option per needed part from the same list StackWise uses (names and one-line summaries only, no facts, no rules), then runs both plans through the rules engine and reports how many have something that doesn't work or a warning.
 
 Run `pnpm eval:prefill --keywords-only` to grade the baseline without calling Claude. Results are written to `reports/` (gitignored). Both AI evals need `ANTHROPIC_API_KEY` in `.env.local`, and each case costs one Claude call.
+
+## Repo import eval
+
+`pnpm eval:repo-import` shallow-clones each public repo in `repo-import/cases.json` at its pinned commit (git over the network, no key, nothing paid), runs the same reader as `read_repo`, and prints per-part precision and recall and the share of labeled parts named correctly, then every miss and wrong pick. `-- --write` saves the report to `repo-import/RESULTS.md`; `-- --cache <dir>` keeps the clones for the next run; `-- --only <id,id>` runs some cases.
+
+A case is a repo, a commit, and `labels`: for each part, the StackWise option that fills it. A part left out means nothing in the catalog fills it (unused, or a service StackWise has no option for, like Auth.js). `notes` says where each label came from. Unlike the pre-fill cases, these were drafted by Claude from each repo's README and code (Michael scoped the rule down on 2026-12-09: Claude may draft test sets, he reviews them). Every case starts `"reviewed": false`, and the report says PROVISIONAL while any case is unreviewed. To review one: open the repo at its commit, check each label and note, fix what's wrong, and set `"reviewed": true`.
+

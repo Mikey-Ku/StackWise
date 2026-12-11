@@ -11,6 +11,7 @@ import { adoptLibrary, deletePlanOnDisk, flushStore, newId, planDefaults, saveSt
 import { Shell, shortPath, useMe, type Me } from "@/components/Shell";
 import { migrateLegacyStorage } from "@/components/storage";
 import { reduce, type History, type PlanState, type StoreAction } from "@/components/store";
+import { ImportDialog } from "./ImportDialog";
 
 // Saved data from before StackWise's rename moves to its new keys before anything reads it.
 if (typeof window !== "undefined") migrateLegacyStorage();
@@ -65,6 +66,8 @@ export default function ProjectsView({ initialMe, initialLibrary }: { initialMe:
   const [toast, setToast] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [folders, setFolders] = useState<FoundFolder[] | null>(null);
+  /** The found project being read into a plan ("Make a plan from this folder"). */
+  const [importing, setImporting] = useState<Found | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const { store } = history;
   const now = () => new Date().toISOString();
@@ -244,10 +247,19 @@ export default function ProjectsView({ initialMe, initialLibrary }: { initialMe:
                     <button type="button" className="mk-btn mk-btn--ghost mk-sm" onClick={() => open(linkedId)}>
                       Open
                     </button>
-                  ) : (
+                  ) : p.plan ? (
                     <button type="button" className="mk-btn mk-btn--secondary mk-sm" onClick={() => router.push(`/#open=${encodeURIComponent(p.path)}`)}>
-                      {p.plan ? "Open its plan" : "Plan this project"}
+                      Open its plan
                     </button>
+                  ) : (
+                    <>
+                      <button type="button" className="mk-btn mk-btn--ghost mk-sm" onClick={() => router.push(`/#open=${encodeURIComponent(p.path)}`)}>
+                        Start blank
+                      </button>
+                      <button type="button" className="mk-btn mk-btn--secondary mk-sm" onClick={() => setImporting(p)}>
+                        Make a plan from this folder
+                      </button>
+                    </>
                   )}
                 </div>
               </li>
@@ -285,6 +297,15 @@ export default function ProjectsView({ initialMe, initialLibrary }: { initialMe:
           })}
         </ul>
       </section>
+
+      <ImportDialog
+        folder={importing}
+        onClose={() => setImporting(null)}
+        onCreated={(folder) => {
+          setImporting(null);
+          router.push(`/#open=${encodeURIComponent(folder)}`);
+        }}
+      />
 
       {toast && (
         <div className="ws-toast" role="status">

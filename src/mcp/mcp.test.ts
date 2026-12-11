@@ -97,6 +97,7 @@ describe("MCP server", () => {
         "get_playbook",
         "get_test_plan",
         "list_parts",
+        "read_repo",
         "recommend_stack",
         "record_lesson",
         "search_options",

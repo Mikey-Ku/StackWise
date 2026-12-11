@@ -52,6 +52,8 @@ import { heldOn } from "@/engine/guard";
 import { LessonError, lessonLine, passRate, selectLessons, tries } from "@/engine/lessons";
 import { readLessons, readOutcomes, saveLesson, serviceRecord } from "@/local/memory";
 import { LOOP_ID, LOOP_MODELS, loopSchema } from "@/engine/share";
+import { proposalSummary } from "@/engine/repoplan";
+import { importFolder, realRepoAccess, type RepoAccess } from "./repoaccess";
 
 /**
  * StackWise's MCP server. Every tool calls the same engine the planner uses, so Claude asks
@@ -88,6 +90,8 @@ export interface McpContext {
   projectDir?: string;
   /** Writes a project pack into a folder. Tests pass a fake; the default is the real one in writeproject.ts. */
   writeProject?: typeof writeProjectFolder;
+  /** Reads a project folder for read_repo. Tests pass a fake; the default is the real one in repoaccess.ts. */
+  repo?: RepoAccess;
 }
 
 export const SERVER_INSTRUCTIONS =
@@ -522,6 +526,53 @@ export function createStackWiseServer(ctx: McpContext): McpServer {
       const problem = ctx.startProjectPlan(saved);
       if (problem) return fail(problem);
       return json({ plan_id: saved.id, file: PLAN_FILE, plan: planReport(index, saved.plan, rec, "summary") });
+    },
+  );
+
+  server.registerTool(
+    "read_repo",
+    {
+      title: "Read an existing project into a plan",
+      description:
+        "For a project that already exists: StackWise reads its package.json files (workspaces too), Python manifests, config files (vercel.json, netlify.toml, fly.toml, wrangler.toml, render.yaml, Dockerfile, supabase/, the Prisma and Drizzle config, firebase.json, CI workflows) and the variable NAMES in its example env files, never a value. " +
+        "It returns, per part, the option it found with the file and line it came from and how sure it is (high: the service's own package or config file; medium: two weaker clues). Parts with two candidates, or one weak clue, come back as questions and nothing is picked; parts with no clue are not found. You never decide a part yourself: ask the person and pass their answers in parts. " +
+        "Nothing is written unless write is true: then the plan is saved where the StackWise app sees it and stackwise.plan.json is written into the folder, only if it has none. Parts it couldn't name stay empty.",
+      inputSchema: {
+        folder: z.string().min(1).max(1024).optional().describe("The project folder. Defaults to this project's folder."),
+        write: z.boolean().optional().describe("Save the plan and write stackwise.plan.json. Only when the person asked for it."),
+        parts: stackSchema.optional().describe('The person\'s answers to the questions, like {"hosting":"vercel"}; "" keeps a part empty.'),
+        app_name: planUpdateSchema.shape.app_name,
+        note: z.string().min(3).max(300).optional().describe("Why, in one line. Shown next to the plan in StackWise."),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+    },
+    async ({ folder, write, parts, app_name, note }) => {
+      const target = folder ?? ctx.projectDir;
+      if (!target) return fail("Which folder? Pass folder, the project's full path.");
+      const index = ctx.index();
+      const access = ctx.repo ?? realRepoAccess(ctx.stackwiseRoot);
+      // This project's own file goes through the stdio server, which keeps it in step with StackWise's copy.
+      const ownFolder = Boolean(ctx.startProjectPlan && ctx.projectDir && !folder);
+      const result = importFolder(
+        index,
+        access,
+        ctx.registry,
+        { folder: target, write, choices: parts, appName: app_name, by: "claude", note },
+        ownFolder ? (_dir, record) => ctx.startProjectPlan!(record) : access.writePlanFile,
+      );
+      if ("error" in result) return fail(result.error);
+      const summary = proposalSummary(result.proposal);
+      return json({
+        folder: result.dir,
+        ...summary,
+        ...(result.written
+          ? { plan_id: result.written.planId, file: result.written.file, plan: planReport(index, result.written.record.plan, undefined, "summary") }
+          : {
+              next: result.hasPlan
+                ? `This folder already has ${PLAN_FILE}; read it with get_plan.`
+                : "Nothing was written. Show the person what was found and ask the questions; when they want this as the project's plan, call read_repo again with write: true and their answers in parts.",
+            }),
+      });
     },
   );
 

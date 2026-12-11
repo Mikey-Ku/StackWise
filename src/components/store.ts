@@ -507,7 +507,8 @@ export function reduce(history: History, action: StoreAction, now = new Date().t
         ...(action.plan.loops ? { loops: action.plan.loops } : {}),
         step: "plan",
       };
-      return { store: { ...withPlan(store, plan), activeId: action.id, order: [action.id, ...store.order] }, past: [], future: [] };
+      // The library's pull can add the same plan first (a plan file an agent or the Projects page just wrote): list it once.
+      return { store: { ...withPlan(store, plan), activeId: action.id, order: [action.id, ...store.order.filter((id) => id !== action.id)] }, past: [], future: [] };
     }
     case "applyRemote": {
       const target = store.plans[action.id];
