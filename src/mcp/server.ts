@@ -47,6 +47,11 @@ import { MESSAGE_MAX, type PlanRecord, type Registry } from "./registry";
 import { NEVER_REPLACE } from "./localfiles";
 import { writeProjectFolder } from "./writeproject";
 import { PLAN_FILE } from "@/engine/names";
+import { checkLoop, defaultLoop, loopId, planTasks, waves } from "@/engine/loops";
+import { heldOn } from "@/engine/guard";
+import { LessonError, lessonLine, passRate, selectLessons, tries } from "@/engine/lessons";
+import { readLessons, readOutcomes, saveLesson, serviceRecord } from "@/local/memory";
+import { LOOP_ID, LOOP_MODELS, loopSchema } from "@/engine/share";
 
 /**
  * StackWise's MCP server. Every tool calls the same engine the planner uses, so Claude asks
@@ -517,6 +522,129 @@ export function createStackWiseServer(ctx: McpContext): McpServer {
       const problem = ctx.startProjectPlan(saved);
       if (problem) return fail(problem);
       return json({ plan_id: saved.id, file: PLAN_FILE, plan: planReport(index, saved.plan, rec, "summary") });
+    },
+  );
+
+  server.registerTool(
+    "record_lesson",
+    {
+      title: "Save a lesson for the next agent",
+      description:
+        "Save one thing you learned the hard way, for the next agent that works with the same service or part: a fix that wasn't obvious, a setting that has to come first, an error message and what it really meant. One sentence or two, under 300 characters, about services by option id (as check_stack and get_option use them) or parts by slot. " +
+        "StackWise hands the best lessons to later agents and keeps score: a lesson that comes with passing checks rises, one that keeps coming with failures is retired. Lessons are advice; they never change a verdict. If you think one of StackWise's facts is wrong, say which in disputes_fact: the person reviews it, and the lesson isn't handed out until then. Don't save what the plan or the setup steps already say.",
+      inputSchema: {
+        text: z.string().min(12).max(300),
+        options: z.array(z.string().max(80)).max(8).optional().describe("Option ids it's about."),
+        slots: z.array(z.enum(SLOT_IDS)).max(8).optional().describe("Parts it's about, for a lesson about a kind of service."),
+        disputes_fact: z.object({ option: z.string().max(80), fact: z.string().max(80) }).optional(),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+    },
+    async ({ text, options, slots, disputes_fact }) => {
+      const index = ctx.index();
+      const unknown = (options ?? []).filter((id) => !index.optionsById.has(id));
+      if (unknown.length) return fail(`StackWise doesn't know ${unknown.map((u) => `"${u}"`).join(", ")}.${nearest(unknown[0], [...index.optionsById.keys()]).length ? ` Did you mean ${nearest(unknown[0], [...index.optionsById.keys()]).map((g) => `"${g}"`).join(" or ")}?` : ""}`);
+      if (disputes_fact && !index.optionsById.has(disputes_fact.option)) return fail(`StackWise doesn't know "${disputes_fact.option}".`);
+      try {
+        const { lesson, added } = saveLesson(ctx.registry.dir, { text, options, slots, source: "agent", ...(disputes_fact ? { disputes: disputes_fact } : {}) });
+        return json({ lesson_id: lesson.id, added, ...(added ? {} : { message: "An agent already saved this lesson; it's kept once." }), ...(lesson.disputes ? { note: "It disputes a fact, so it waits for the person's review before agents get it." } : {}) });
+      } catch (error) {
+        if (error instanceof LessonError) return fail(error.message);
+        throw error;
+      }
+    },
+  );
+
+  server.registerTool(
+    "get_playbook",
+    {
+      title: "Get the playbook for a service",
+      description:
+        "Everything StackWise knows about working with one service, for an agent about to set it up or deploy to it: the sourced setup steps and the variables each needs, what StackWise's guard holds for the person on it (production deploys, remote database changes), the lessons earlier agents saved with their track record, and how tasks on it have gone (tasks, passed, average turns and cost, the last error). Use it before touching a host or a service you haven't set up in this project.",
+      inputSchema: { option: z.string().max(80).describe("An option id, like \"vercel\" or \"supabase-db\".") },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ option }) => {
+      const index = ctx.index();
+      const found = index.optionsById.get(option);
+      if (!found) {
+        const guesses = nearest(option, [...index.optionsById.keys()]);
+        return fail(`StackWise doesn't know "${option}".${guesses.length ? ` Did you mean ${guesses.map((g) => `"${g}"`).join(" or ")}?` : ""}`);
+      }
+      const lessons = readLessons(ctx.registry.dir);
+      const chosen = selectLessons(lessons, { options: [option], slots: [] }, 10);
+      const waiting = lessons.filter((l) => l.disputes?.option === option);
+      return json({
+        option: found.id,
+        name: found.name,
+        parts: found.slots,
+        setup: found.setup.map((s) => ({ step: s.step, ...(s.env.length ? { env: s.env } : {}), source: s.source })),
+        ...(found.builder_notes.length ? { notes: found.builder_notes } : {}),
+        held_for_the_person: heldOn(found.name),
+        lessons: chosen.map((l) => ({ id: l.id, text: lessonLine(l), tried: tries(l), pass_rate: Math.round(passRate(l) * 100) / 100 })),
+        ...(waiting.length ? { disputed_facts_waiting_for_review: waiting.map((l) => ({ fact: l.disputes!.fact, says: l.text })) } : {}),
+        track_record: serviceRecord(readOutcomes(ctx.registry.dir), option),
+      });
+    },
+  );
+
+  server.registerTool(
+    "design_loop",
+    {
+      title: "Set up an agent loop",
+      description:
+        "Add, change or remove an agent loop in the shared plan: a goal, the build tasks it covers (ids from get_build_plan), the commands that prove it's done, and its limits (turns per task, a budget in dollars, whether independent tasks run at once in git worktrees). " +
+        "StackWise checks the loop by plain rules (tasks that exist, what each needs first, no check that deploys, a budget) and returns its problems and the waves it would run in. Running a loop is the person's call, from StackWise; this tool never starts one. " +
+        "Leave out loop_id to add a loop; pass remove: true with loop_id to delete one. Leave out checks to use the project's own typecheck, lint and test scripts.",
+      inputSchema: {
+        plan_id: planIdSchema,
+        loop_id: z.string().regex(LOOP_ID).optional().describe('An existing loop\'s id, like "loop-build-the-app".'),
+        remove: z.boolean().optional(),
+        name: z.string().min(1).max(80).optional(),
+        goal: z.string().max(2000).optional(),
+        tasks: z.array(z.string().max(200)).max(60).optional().describe("Build task ids; StackWise orders them by what each needs first."),
+        checks: z.array(z.string().min(1).max(300)).max(10).optional(),
+        max_turns: z.number().int().min(1).max(200).optional(),
+        budget_usd: z.number().min(0.05).max(500).optional(),
+        parallel: z.boolean().optional(),
+        model: z.enum(LOOP_MODELS).optional(),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
+    },
+    async ({ plan_id, loop_id, remove, name, goal, tasks: taskIds, checks, max_turns, budget_usd, parallel, model }) => {
+      const record = sharedPlan(plan_id);
+      if (typeof record === "string") return fail(record);
+      const index = ctx.index();
+      const loops = { ...(record.plan.loops ?? {}) };
+      const current = loop_id ? loops[loop_id] : undefined;
+      if (loop_id && !current) return fail(`There's no loop "${loop_id}". Loops: ${Object.keys(loops).join(", ") || "none yet"}. Leave out loop_id to add one.`);
+      const tasks = planTasks(index, record.plan);
+      if (remove) {
+        if (!loop_id) return fail("Pass the loop_id to remove.");
+        delete loops[loop_id];
+        const saved = ctx.registry.savePlan(record.id, { ...record.plan, loops }, "claude", { tool: "design_loop", summary: `Removed the loop ${current!.name}`, changes: [`loop ${loop_id} removed`] });
+        ctx.afterSave?.(saved);
+        return json({ plan_id: saved.id, version: saved.version, removed: loop_id });
+      }
+      const base = current ?? defaultLoop(tasks);
+      const draft = loopSchema.safeParse({
+        ...base,
+        ...(name !== undefined ? { name } : {}),
+        ...(goal !== undefined ? { goal } : {}),
+        ...(taskIds !== undefined ? { tasks: taskIds } : {}),
+        ...(checks !== undefined ? { checks } : {}),
+        ...(max_turns !== undefined ? { maxTurns: max_turns } : {}),
+        ...(budget_usd !== undefined ? { budgetUsd: budget_usd } : {}),
+        ...(parallel !== undefined ? { parallel } : {}),
+        ...(model !== undefined ? { model } : {}),
+      });
+      if (!draft.success) return fail(`That loop isn't valid: ${draft.error.issues.map((i) => i.message).join("; ")}`);
+      if (!current && Object.keys(loops).length >= 12) return fail("A plan holds 12 loops at most. Change or remove one.");
+      const id = loop_id ?? loopId(draft.data.name, Object.keys(loops));
+      loops[id] = draft.data;
+      const saved = ctx.registry.savePlan(record.id, { ...record.plan, loops }, "claude", { tool: "design_loop", summary: `${current ? "Changed" : "Added"} the loop ${draft.data.name}`, changes: [`loop ${id} ${current ? "changed" : "added"}`] });
+      ctx.afterSave?.(saved);
+      return json({ plan_id: saved.id, version: saved.version, loop_id: id, loop: draft.data, problems: checkLoop(tasks, draft.data), waves: waves(tasks, draft.data) });
     },
   );
 

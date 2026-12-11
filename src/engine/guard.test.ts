@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { guardInstall, installedPackages, optionPackages, packageIndex } from "./guard";
+import { dependenciesIn, guardInstall, installedPackages, liveCommands, liveReason, optionPackages, packageIndex } from "./guard";
 import { recommend } from "./score";
 import type { SharedPlan } from "./share";
 import type { Option, PlanInput } from "./schema";
@@ -74,5 +74,23 @@ describe("guardInstall", () => {
     expect(decision.problems[0].reasons.length).toBeGreaterThan(0);
     expect(decision.reason).toContain("StackWise's rules block");
     expect(decision.reason).not.toContain("—");
+  });
+});
+
+describe("package.json and live commands", () => {
+  it("reads every dependency field and rejects text that isn't JSON", () => {
+    expect(dependenciesIn(JSON.stringify({ dependencies: { stripe: "1" }, devDependencies: { vitest: "4" }, name: "x" }))).toEqual(["stripe", "vitest"]);
+    expect(dependenciesIn("not json")).toBeNull();
+  });
+
+  it("finds production deploys and remote database pushes, not previews or local runs", () => {
+    expect(liveCommands("pnpm build && vercel --prod").map((c) => c.host)).toEqual(["Vercel"]);
+    expect(liveCommands("npx netlify deploy --dir out --prod")[0]?.what).toBe("a production deploy");
+    expect(liveCommands("supabase db push").map((c) => c.host)).toEqual(["Supabase"]);
+    expect(liveCommands("fly deploy").length).toBe(1);
+    expect(liveCommands("vercel deploy")).toEqual([]);
+    expect(liveCommands("netlify deploy")).toEqual([]);
+    expect(liveCommands("supabase start && pnpm dev")).toEqual([]);
+    expect(liveReason(liveCommands("vercel --prod"))).toContain("until you say yes");
   });
 });

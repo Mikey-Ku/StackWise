@@ -40,6 +40,17 @@ Packages StackWise doesn't know, commands that install nothing (`npm install` al
 
 The guard never decides compatibility on its own. It runs the same `evaluatePlan` as the planner, and the AI only reads the result.
 
+## The other hooks
+
+All four hooks run the same bundle (`node stackwise.mjs <event>`, `src/mcp/hook.ts`), act only in a project with a `stackwise.plan.json`, and exit 0 whatever happens.
+
+- **Live commands wait for you** (`guard`, PreToolUse on Bash). A production deploy (`vercel --prod`, `netlify deploy --prod`, `fly deploy`, `railway up`, `wrangler deploy`, `firebase deploy`), a push to a remote database (`supabase db push`), a new Supabase project or a change to Vercel's env vars comes back as "ask", so Claude Code asks you first. Previews and local runs go through. In a headless run nobody can say yes, so these never run there. The list is `LIVE_COMMANDS` in `src/engine/guard.ts`.
+- **package.json edited by hand** (`edit`, PostToolUse on Edit, Write and MultiEdit). The packages the file now lists go through the install guard. The edit has already happened, so a problem comes back as feedback telling Claude to take the package back out.
+- **The done check** (`done`, Stop; `src/mcp/done.ts`). When Claude tries to finish, StackWise runs the project's `typecheck`, `lint` and `test` scripts (those that exist, with the package manager its lockfile names, `CI=1`), stopping at the first failure. If one fails, Claude is sent back with the command and the last 30 lines of its output, at most 3 times a session; after that it stops and you see a message. It runs only when the session changed something: the session start saves a fingerprint of the git tree (HEAD, status, diff, leaving out `.stackwise/`), and an unchanged tree skips the check, so work left uncommitted before the session doesn't trigger it. `STACKWISE_DONE_CHECKS` (a JSON array of commands) replaces the scripts, which is how a loop sets its own check; `STACKWISE_DONE_CHECK=off` turns it off.
+- **Session start** (`start`, SessionStart). Claude gets a few lines: the app, the stack with who picked each part, open problems, and how the guards work. It also saves the fingerprint the done check compares against.
+
+Checked headless with Haiku in a throwaway git project whose `add` subtracted: asked only to say hello, nothing ran; asked to add `mul`, the done check failed, Claude fixed `add` (not the check) and the check passed.
+
 ## Projects exported from the plugin
 
 `export_project` in plugin mode (`ProjectOptions.plugin`) writes no `.mcp.json`: the plugin already gives every project the server, and a second copy would show Claude every tool twice. The exported agents and `.claude/settings.json` name the plugin's tools (`mcp__plugin_stackwise_stackwise`), and CLAUDE.md names the plugin's pair prompt.
@@ -60,4 +71,6 @@ The Mac app's terminal pane does the same for you: "New Claude session" starts `
 
 - Only npm, pnpm, yarn and bun installs are guarded; pip, uv, cargo and go are not.
 - A package is known only when a service's setup steps name its install command.
+- The live-command list is a fixed set of host CLIs; a deploy through a script (`pnpm deploy`) isn't seen.
+- The done check runs the scripts as they are. A slow suite makes every finish slow (each check has 4 minutes).
 - Claude Desktop and claude.ai don't run Claude Code plugins. Claude Desktop can take the same server as an MCP bundle (`.mcpb`); claude.ai needs a hosted server, which StackWise doesn't have.

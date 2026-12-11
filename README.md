@@ -76,7 +76,7 @@ Everything works without an API key. For an AI that reads your description, answ
 3. Search. For your answers, size and priority, StackWise scores every stack (branch and bound, tested against brute force) and shows the best one with its close calls, so you see what nearly won and why.
 4. The canvas is a view of that result. Swap a part and the rules run again; every line's mark is a verdict, not a drawing.
 5. AI, optionally, has three jobs: read your description (its guesses must quote words that are really there), explain the computed plan, and draft new facts for review. It never decides compatibility.
-6. Your agent gets the plan over MCP: the same engine, 16 tools, no verdicts of its own.
+6. Your agent gets the plan over MCP: the same engine, 19 tools, no verdicts of its own.
 
 On disk:
 
@@ -105,6 +105,14 @@ Every task comes with a test plan: what to check, how to keep the real service o
 
 The tool reference, with an example call and response for each tool, is in [docs/MCP.md](docs/MCP.md).
 
+### Agent loops
+
+A loop is part of the plan: a goal, the build tasks it covers, the commands that prove it's done, a budget and a turn limit. StackWise checks it by plain rules (tasks that exist, what each needs first, no check that deploys) and runs it by starting headless Claude Code for each task, in order or, for tasks that don't depend on each other, at the same time in git worktrees. A task passes only when StackWise's own run of the checks passes, not when the agent says so. Claude can set loops up with `design_loop`; running one is your call, from the Loops panel in the dock, which shows the loop's problems and order as you edit it and each task live while it runs. See [docs/LOOPS.md](docs/LOOPS.md).
+
+### Memory
+
+Agents leave lessons for the next one (`record_lesson`), and StackWise keeps score with the checks: lessons that come with passing runs are handed out more, ones that keep coming with failures are retired. `get_playbook` gives an agent everything known about one service or host: sourced setup steps, what waits for your approval, lessons with their records, and how runs on it have gone. Lessons never change a verdict. See [docs/MEMORY.md](docs/MEMORY.md).
+
 ### The Claude Code plugin
 
 The plugin brings StackWise into any project without the app running. It needs Node 20 or newer.
@@ -120,7 +128,10 @@ Or, inside Claude Code: `/plugin install stackwise --marketplace Mikey-Ku/StackW
 - `/stackwise:check [a change]` checks the stack or one swap and explains each problem with its fix, source and cost.
 - `/stackwise:build` writes the spec, setup steps, tasks with their test plans and an agent per part into the project.
 - The `stack-guard` agent checks and records any stack change.
-- **The install guard.** Before Claude runs `npm`, `pnpm`, `yarn` or `bun` to add a package, StackWise looks up the service behind it (from the install commands in each service's sourced setup steps) and checks it against the plan. It stops the install only when the rules block that service next to the rest of the plan, or when it would quietly replace a service the plan picked, and tells Claude how to check and record the change instead. Packages StackWise doesn't know go through.
+- **The install guard.** Before Claude runs `npm`, `pnpm`, `yarn` or `bun` to add a package, StackWise looks up the service behind it (from the install commands in each service's sourced setup steps) and checks it against the plan. It stops the install only when the rules block that service next to the rest of the plan, or when it would quietly replace a service the plan picked, and tells Claude how to check and record the change instead. Packages StackWise doesn't know go through. The same check runs when Claude edits `package.json` by hand.
+- **Live commands wait for you.** Production deploys, pushes to a remote database and new paid projects come back to you as a question; previews and local runs go through.
+- **The done check.** When Claude says it's finished, StackWise runs the project's typecheck, lint and test scripts and sends Claude back with what failed, up to three times. It runs only if the session changed something.
+- **Session start.** Claude starts every session knowing the plan's stack and its open problems.
 
 How it's built: [docs/PLUGIN.md](docs/PLUGIN.md).
 

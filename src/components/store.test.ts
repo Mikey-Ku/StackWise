@@ -193,6 +193,27 @@ describe("plan store", () => {
     expect(active(run(h, { type: "importPlan", id: "p2", now: NOW, plan: shared })).notes.email!.text).toBe("Send from hello@");
   });
 
+  it("adds, changes and removes loops as undoable plan changes that travel with the shared plan", () => {
+    const loop = { name: "Build the app", goal: "", tasks: ["setup"], checks: [], maxTurns: 40, parallel: false };
+    let h = run(start(), { type: "setLoop", id: "loop-build-the-app", loop }, { type: "setLoop", id: "loop-build-the-app", loop: { ...loop, budgetUsd: 2 } });
+    expect(active(h).loops).toEqual({ "loop-build-the-app": { ...loop, budgetUsd: 2 } });
+    expect(toSharedPlan(active(h)).loops).toEqual(active(h).loops);
+    expect(h.past).toHaveLength(2);
+    h = run(h, { type: "undo" });
+    expect(active(h).loops!["loop-build-the-app"].budgetUsd).toBeUndefined();
+    h = run(h, { type: "removeLoop", id: "loop-build-the-app" });
+    expect(active(h).loops).toBeUndefined();
+    expect("loops" in toSharedPlan(active(h))).toBe(false);
+    h = run(h, { type: "undo" });
+    expect(Object.keys(active(h).loops!)).toEqual(["loop-build-the-app"]);
+  });
+
+  it("keeps the loops of an imported plan", () => {
+    const loop = { name: "Login", goal: "", tasks: ["part:login"], checks: ["pnpm test"], maxTurns: 20, parallel: false };
+    const shared = { ...toSharedPlan(active(start())), loops: { "loop-login": loop } };
+    expect(active(run(start(), { type: "importPlan", id: "p2", now: NOW, plan: shared })).loops).toEqual({ "loop-login": loop });
+  });
+
   it("copies the layout and the folder into a duplicate", () => {
     const h = run(start(), { type: "moveNodes", spots: { app: { x: 3, y: 4 } } }, { type: "setFolder", folder: "/Users/me/code/a" }, { type: "duplicatePlan", id: "p2", now: NOW });
     expect(active(h).layout).toEqual({ app: { x: 3, y: 4 } });

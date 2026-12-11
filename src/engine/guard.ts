@@ -156,3 +156,63 @@ export function denyReason(index: CatalogIndex, problems: GuardProblem[]): strin
     `To change the stack, check it first with check_stack and swap {${[...new Set(swaps)].join(",")}}, ask the person, then record it with update_plan; the install goes through once the plan has it.`,
   ].join(" ");
 }
+
+/** Every package a package.json lists, across its dependency fields. Null when the text isn't a package.json. */
+export function dependenciesIn(packageJson: string): string[] | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(packageJson);
+  } catch {
+    return null;
+  }
+  if (!parsed || typeof parsed !== "object") return null;
+  const fields = ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"] as const;
+  const names = fields.flatMap((field) => {
+    const deps = (parsed as Record<string, unknown>)[field];
+    return deps && typeof deps === "object" ? Object.keys(deps) : [];
+  });
+  return [...new Set(names)].filter((name) => PACKAGE_NAME.test(name));
+}
+
+/**
+ * Commands that change something live on a host: a production deploy, a push to a remote database,
+ * a new paid project. The agent may run previews and local commands freely; these wait for the
+ * person. Each entry names the host, so the reason can say what it would touch.
+ */
+const LIVE_COMMANDS: { host: string; what: string; test: RegExp }[] = [
+  { host: "Vercel", what: "a production deploy", test: /^(?:npx\s+|pnpm\s+(?:dlx\s+)?|bunx\s+)?vercel\b(?=.*\s--prod\b)/ },
+  { host: "Vercel", what: "a change to a project's environment variables", test: /^(?:npx\s+|pnpm\s+(?:dlx\s+)?|bunx\s+)?vercel\s+env\s+(?:add|rm|remove)\b/ },
+  { host: "Netlify", what: "a production deploy", test: /^(?:npx\s+|pnpm\s+(?:dlx\s+)?|bunx\s+)?netlify\s+deploy\b(?=.*\s--prod\b)/ },
+  { host: "Fly.io", what: "a deploy", test: /^(?:fly|flyctl)\s+deploy\b/ },
+  { host: "Railway", what: "a deploy", test: /^(?:npx\s+)?railway\s+(?:up|deploy)\b/ },
+  { host: "Cloudflare", what: "a deploy", test: /^(?:npx\s+|pnpm\s+(?:dlx\s+)?|bunx\s+)?wrangler\s+(?:deploy|publish|pages\s+deploy)\b/ },
+  { host: "Firebase", what: "a deploy", test: /^(?:npx\s+)?firebase\s+deploy\b/ },
+  { host: "Supabase", what: "a change to the remote database", test: /^(?:npx\s+|pnpm\s+(?:dlx\s+)?|bunx\s+)?supabase\s+db\s+(?:push|reset\s+--linked)\b/ },
+  { host: "Supabase", what: "a new project (it can add to the bill)", test: /^(?:npx\s+|pnpm\s+(?:dlx\s+)?|bunx\s+)?supabase\s+projects\s+create\b/ },
+];
+
+export interface LiveCommand {
+  host: string;
+  what: string;
+  command: string;
+}
+
+/** The parts of a shell command that would change something live on a host, if any. */
+export function liveCommands(command: string): LiveCommand[] {
+  return command
+    .split(/&&|\|\||;|\||\n/)
+    .map((part) => part.trim())
+    .flatMap((part) => LIVE_COMMANDS.filter((entry) => entry.test.test(part)).map(({ host, what }) => ({ host, what, command: part })));
+}
+
+/** What the person reads when a live command waits for them. */
+export function liveReason(found: LiveCommand[]): string {
+  const lines = found.map((f) => `\`${f.command}\` is ${f.what} on ${f.host}.`);
+  return ["StackWise holds commands that change something live until you say yes.", ...lines, "A preview deploy or a local run needs no approval."].join(" ");
+}
+
+/** What the guard holds for the person on one host, by the host's name as a service calls itself ("Vercel", "Supabase Database"). */
+export function heldOn(serviceName: string): string[] {
+  const name = serviceName.toLowerCase();
+  return [...new Set(LIVE_COMMANDS.filter((c) => name.includes(c.host.toLowerCase().replace(/\.io$/, ""))).map((c) => c.what))];
+}

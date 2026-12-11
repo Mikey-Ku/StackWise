@@ -23,3 +23,4 @@ export * from "./review";
 export * from "./layers";
 export * from "./testplan";
 export * from "./narrate";
+export * from "./loops";
