@@ -1691,8 +1691,11 @@ html[data-desktop] .ws[data-ask="open"] .ws-bar {
 .ws[data-settling="yes"] .ws-sheet-wrap,
 .ws[data-settling="yes"] .ws-bar,
 .ws[data-settling="yes"] .ws-dock,
-.ws[data-settling="yes"] .ws-float--left {
-  transition: left 240ms var(--mk-ease);
+.ws[data-settling="yes"] .ws-float--left,
+.ws[data-settling="yes"] .ws-float--right,
+.ws[data-settling="yes"] .ws-term {
+  /* bottom: the terminal drawer opening or closing below them (TerminalPane). */
+  transition: left 240ms var(--mk-ease), bottom 240ms var(--mk-ease);
 }
 @media (prefers-reduced-motion: reduce) {
   .ws-ask {
@@ -1702,8 +1705,13 @@ html[data-desktop] .ws[data-ask="open"] .ws-bar {
   .ws[data-settling="yes"] .ws-sheet-wrap,
   .ws[data-settling="yes"] .ws-bar,
   .ws[data-settling="yes"] .ws-dock,
-  .ws[data-settling="yes"] .ws-float--left {
+  .ws[data-settling="yes"] .ws-float--left,
+  .ws[data-settling="yes"] .ws-float--right,
+  .ws[data-settling="yes"] .ws-term {
     transition: none;
+  }
+  .ws-term {
+    animation: none;
   }
 }
 /* The pane's header, like a sidebar's: the hide toggle (after the traffic lights in the app), then new chat at the right. */
@@ -3683,6 +3691,252 @@ html[data-desktop] .ws-ask__top {
 }
 .is-exporting .ws-zone__label {
   background: none;
+}
+
+/* ---------- the terminal drawer (TerminalPane.tsx, the Mac app only) ---------- */
+/* A drawer across the bottom, beside the chat pane. While it's open (data-term="open") the canvas,
+   the planning sheet, the dock and the side panels end above it, the way they start beside the
+   pane; data-settling glides them. Hidden, it keeps its terminals (they run in the app's main
+   process) and takes no room. */
+.ws {
+  --term-h: 300px;
+}
+.ws[data-term="open"] .ws-canvas,
+.ws[data-term="open"] .ws-sheet-wrap {
+  bottom: var(--term-h);
+}
+.ws[data-term="open"] .ws-dock {
+  bottom: calc(var(--term-h) + 16px);
+}
+.ws[data-term="open"] .ws-float--left,
+.ws[data-term="open"] .ws-float--right {
+  bottom: calc(var(--term-h) + 72px);
+}
+.ws-term {
+  position: absolute;
+  z-index: 22;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  height: var(--term-h);
+  border-top: 0.5px solid var(--ws-glass-line);
+  background: var(--ws-glass-strong);
+  -webkit-backdrop-filter: var(--ws-blur);
+  backdrop-filter: var(--ws-blur);
+  animation: ws-term-in 240ms var(--mk-ease);
+}
+.ws-term[hidden] {
+  display: none;
+}
+.ws[data-ask="open"] .ws-term {
+  left: var(--ask-w);
+}
+@keyframes ws-term-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+/* The top edge: drag it to make the drawer taller or shorter. */
+.ws-term__grip {
+  position: absolute;
+  z-index: 2;
+  top: -5px;
+  right: 0;
+  left: 0;
+  height: 10px;
+  cursor: row-resize;
+  touch-action: none;
+}
+.ws-term__grip::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  width: 44px;
+  height: 3px;
+  translate: -50% 0;
+  border-radius: 3px;
+  background: var(--mk-text-faint);
+  opacity: 0;
+  transition: opacity var(--mk-dur-fast) var(--mk-ease);
+}
+.ws-term__grip:hover::after,
+.ws-term__grip:focus-visible::after,
+.ws-term__grip.is-dragging::after {
+  opacity: 0.5;
+}
+.ws-term__grip:focus-visible {
+  outline: none;
+}
+.ws-term__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 8px 0 6px;
+  border-bottom: 0.5px solid var(--ws-glass-line);
+}
+.ws-term__tabs {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ws-term__tab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  max-width: 220px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--mk-text-muted);
+}
+.ws-term__tab:hover {
+  background: var(--ws-fill);
+}
+.ws-term__tab.is-on {
+  background: var(--ws-seg-on);
+  color: var(--mk-text);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+.ws-term__tab.is-exited .ws-term__tabbtn span {
+  opacity: 0.55;
+}
+.ws-term__tabbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 4px 0 10px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.ws-term__tabbtn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ws-term__x {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-right: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--mk-text-faint);
+  cursor: pointer;
+}
+.ws-term__x:hover {
+  background: var(--ws-fill-hover);
+  color: var(--mk-text);
+}
+.ws-term__mark {
+  width: 13px;
+  height: 13px;
+}
+.ws-term__tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+.ws-term__where {
+  max-width: 220px;
+  margin-right: 4px;
+  overflow: hidden;
+  color: var(--mk-text-faint);
+  font-family: var(--mk-font-mono);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ws-term__pick {
+  width: 200px;
+}
+.ws-term__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--mk-text-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ws-term__btn:hover:not(:disabled) {
+  background: var(--ws-fill);
+  color: var(--mk-text);
+}
+.ws-term__btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ws-term__body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+/* xterm draws on a solid background (its theme follows light and dark, terminal.ts), inset a little. */
+.ws-term__view {
+  position: absolute;
+  inset: 0;
+  padding: 6px 0 4px 10px;
+  background: #ffffff;
+}
+:root[data-theme="dark"] .ws-term__view {
+  background: #1c1c1e;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ws-term__view {
+    background: #1c1c1e;
+  }
+}
+.ws-term__view[hidden] {
+  display: none;
+}
+.ws-term__view .xterm {
+  height: 100%;
+}
+.ws-term__empty {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  height: 100%;
+  padding: 16px;
+  color: var(--mk-text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+.ws-term__empty p {
+  max-width: 460px;
+  margin: 0;
+  line-height: 1.45;
+}
+.ws-term__emptybtns {
+  display: flex;
+  gap: 8px;
 }
 
 /* The Loops panel: the plan's agent loops, one edited in place, its problems and order, and runs. */

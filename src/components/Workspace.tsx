@@ -22,6 +22,8 @@ import { LinkDialog, type LinkEdit } from "./LinkDialog";
 import type { ImageRequest } from "./DiagramImage";
 import { Inspector } from "./Inspector";
 import { PanelEdge, usePanelWidth } from "./PanelEdge";
+import { TerminalPane, useTerminalHeight } from "./TerminalPane";
+import { isTerminalToggle, terminalBridge } from "./terminal";
 import { ThemeSwitch } from "./ThemeSwitch";
 import { Palette } from "./Palette";
 import { PlanCanvas, tidySpots, visibleParts, type CanvasTarget } from "./PlanCanvas";
@@ -89,6 +91,16 @@ const LEFT_WIDTH = 360;
 const RIGHT_WIDTH = 380;
 
 
+/** Whether the terminal drawer is open (the Mac app only), for this session. */
+const TERMINAL_OPEN_KEY = "stackwise.terminal-open";
+function readTerminalOpen(): boolean {
+  try {
+    return window.sessionStorage.getItem(TERMINAL_OPEN_KEY) === "yes";
+  } catch {
+    return false;
+  }
+}
+
 const isMac = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
 export default function Workspace({ catalog, problems }: { catalog: Catalog; problems: string[] }) {
@@ -135,6 +147,22 @@ export default function Workspace({ catalog, problems }: { catalog: Catalog; pro
     if (panel === next) setPanel(null);
     else openPanel(next);
   };
+  /** The terminal drawer: only where the Mac app hands the page its bridge (electron/preload.cjs). */
+  const [terminal] = useState(terminalBridge);
+  const [terminalOpen, setTerminalOpen] = useState(() => Boolean(terminal) && readTerminalOpen());
+  const [terminalHeight, setTerminalHeight] = useTerminalHeight();
+  const toggleTerminal = useCallback(() => {
+    if (!terminal) return;
+    settle();
+    setTerminalOpen((open) => !open);
+  }, [terminal, settle]);
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(TERMINAL_OPEN_KEY, terminalOpen ? "yes" : "no");
+    } catch {
+      // Private windows: the drawer's state lasts until the tab closes.
+    }
+  }, [terminalOpen]);
   const toggleAsk = useCallback(() => {
     if (!ask.open && !roomForBoth()) setPanel(null);
     settle();
@@ -353,6 +381,12 @@ export default function Workspace({ catalog, problems }: { catalog: Catalog; pro
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const mod = e.metaKey || e.ctrlKey;
+      // Control+backquote toggles the terminal drawer from anywhere, the terminal itself included.
+      if (terminal && isTerminalToggle(e)) {
+        e.preventDefault();
+        toggleTerminal();
+        return;
+      }
       if (mod && e.key.toLowerCase() === "k") {
         e.preventDefault();
         toggleAsk();
@@ -383,7 +417,7 @@ export default function Workspace({ catalog, problems }: { catalog: Catalog; pro
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [dispatch, panel, selectedSlot, deselect, openAdd, removePart, plan.step, toggleAsk]);
+  }, [dispatch, panel, selectedSlot, deselect, openAdd, removePart, plan.step, toggleAsk, terminal, toggleTerminal]);
 
   const nameOf = useCallback(
     (slot: SlotId) => {
@@ -673,7 +707,7 @@ export default function Workspace({ catalog, problems }: { catalog: Catalog; pro
   const answererState = answerer.id === "facts" ? "Connect" : answerer.group === "api" ? "Ready" : STATE_TEXT[answerer.state];
 
   return (
-    <div className={cx("ws", !building && "is-planning")} data-drawer={selectedSlot ? "open" : "closed"} data-panel={panel ?? "none"} data-ask={ask.open ? "open" : "closed"} data-settling={settling ? "yes" : undefined} style={{ "--ask-w": `${askWidth}px` } as CSSProperties}>
+    <div className={cx("ws", !building && "is-planning")} data-drawer={selectedSlot ? "open" : "closed"} data-panel={panel ?? "none"} data-ask={ask.open ? "open" : "closed"} data-term={terminal && terminalOpen ? "open" : undefined} data-settling={settling ? "yes" : undefined} style={{ "--ask-w": `${askWidth}px`, "--term-h": `${terminalHeight}px` } as CSSProperties}>
       <ReactFlowProvider>
         <PlanCanvas
           model={model}
@@ -796,6 +830,13 @@ export default function Workspace({ catalog, problems }: { catalog: Catalog; pro
               <Icon name="tool" size={16} />
             </button>
           </Tip>
+          {terminal && (
+            <Tip name="Terminal" keys={"\u2303`"} text="Shells and Claude Code sessions in your project folder, below the canvas.">
+              <button type="button" className={cx("ws-dock__btn ws-dock__btn--icon", terminalOpen && "is-on")} aria-pressed={terminalOpen} aria-label="Terminal" onClick={toggleTerminal}>
+                <Icon name="prompt" size={16} />
+              </button>
+            </Tip>
+          )}
           <ThemeSwitch className="ws-dock__btn ws-dock__btn--icon" tip />
         </nav>
       )}
@@ -983,6 +1024,8 @@ export default function Workspace({ catalog, problems }: { catalog: Catalog; pro
           setToast(`Removed ${name}. ${undoHint()}`);
         }}
       />
+
+      {terminal && <TerminalPane bridge={terminal} open={terminalOpen} folder={plan.folder ?? null} height={terminalHeight} onResize={setTerminalHeight} onClose={toggleTerminal} onToast={setToast} />}
 
       {toast && (
         <div className="ws-toast" role="status">

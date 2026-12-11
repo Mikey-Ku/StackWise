@@ -17,6 +17,8 @@
     "files": [
       "main.cjs",
       "preload.cjs",
+      "terminal.cjs",
+      "terminal-core.cjs",
       "trayTemplate.png",
       "trayTemplate@2x.png"
     ],
