@@ -34,6 +34,8 @@ xattr -d com.apple.quarantine /Applications/StackWise.app
 
 StackWise lives in the menu bar. Its server runs at `http://127.0.0.1:4310` while the app is open, so a coding agent keeps its connection when you close the window; Quit stops everything. Your plans, profile and keys are in `~/.stackwise`.
 
+The app has a terminal drawer under the canvas (Control+`, or the prompt button in the dock): real shells and Claude Code sessions as tabs, in the plan's project folder, while you look at the plan. A Claude session starts with StackWise's plugin (`--plugin-dir`) unless you've installed it. Terminals open only in project folders StackWise knows (linked to a plan, or found under your project folders), keep running while the drawer is shut, and stop when you quit.
+
 ### From source
 
 You need Node 22.9 or newer and pnpm 12 (`corepack enable` sets it up from `package.json`).
@@ -185,7 +187,7 @@ src/app/              the pages (projects, settings, learn, review) and the API 
 src/local/            ~/.stackwise: profile, library, found projects, installed agents
 src/project/          a linked project folder: what it is, its env variable names, its icon
 src/mcp/              the MCP server, its stdio command, shared plans and pairing
-electron/             the Mac app
+electron/             the Mac app and its terminal pane (node-pty)
 scripts/              evals, source checker, option drafter, logo fetcher
 evals/                eval cases (written by a person) and how to run them
 docs/                 MCP.md, LEARNING.md, DECISIONS.md, DATA.md, DEMO.md, images/

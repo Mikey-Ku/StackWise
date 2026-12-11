@@ -67,6 +67,8 @@ claude plugin validate .
 STACKWISE_HOME=/tmp/sw-home claude --plugin-dir /path/to/StackWise/plugin
 ```
 
+The Mac app's terminal pane does the same for you: "New Claude session" starts `claude --plugin-dir <the plugin>` in the plan's project folder (the repo's `plugin/` in development, a copy inside the app bundle when packaged), and leaves the flag out when `claude plugin list --json` shows StackWise's plugin already installed.
+
 ## Limits
 
 - Only npm, pnpm, yarn and bun installs are guarded; pip, uv, cargo and go are not.
