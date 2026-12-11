@@ -153,6 +153,7 @@ pnpm app:build        # the dmg, into release/
 pnpm eval:questions   # the question ids eval cases can grade, no AI
 pnpm eval:prefill     # AI pre-fill vs the keyword baseline (needs cases in evals/)
 pnpm eval:plain-llm   # how often a plain LLM picks a stack that breaks a rule
+pnpm eval:agents --dry-run   # coding agents with and without StackWise on 50 app ideas (fake agent, free)
 pnpm check:sources    # reread every fact's source page with Claude; --apply to update
 pnpm draft:option -- --id resend --name "Resend" --slot email --website https://resend.com
 pnpm build:logos      # refetch logos into public/logos; -- --only <id,id> for a few
@@ -181,7 +182,7 @@ src/project/          a linked project folder: what it is, its env variable name
 src/mcp/              the MCP server, its stdio command, shared plans and pairing
 electron/             the Mac app
 scripts/              evals, source checker, option drafter, logo fetcher
-evals/                eval cases (written by a person) and how to run them
+evals/                eval cases (written by a person), the agent eval's app ideas, and how to run them
 docs/                 MCP.md, LEARNING.md, DECISIONS.md, DATA.md, DEMO.md, images/
 ```
 
@@ -227,6 +228,7 @@ StackWise runs on your computer, writes project files, saves AI keys for you and
 - Planning a phone app on its own (a phone app can be added to a web plan today)
 - A Windows or Intel Mac build of the app
 - The eval cases: `evals/prefill-cases.json` is empty on purpose, see [evals/README.md](evals/README.md)
+- Agent eval results: the harness and its dry run work, no paid run has been made yet; the method, its limits and the cost estimate are in [docs/EVAL-AGENTS.md](docs/EVAL-AGENTS.md)
 - Reviewed facts: every fact is still a draft until someone checks it on `/review`, see [docs/DATA.md](docs/DATA.md)
 
 ## Contributing

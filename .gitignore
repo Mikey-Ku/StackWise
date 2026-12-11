@@ -38,3 +38,6 @@ CLAUDE.local.md
 
 # The desktop app build (electron-builder).
 release/
+
+# agent eval dry runs (pnpm eval:agents --dry-run); real results are committed
+/evals/agents/results/*.dry-run*

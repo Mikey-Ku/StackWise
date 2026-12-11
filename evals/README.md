@@ -7,6 +7,10 @@ Two questions StackWise should be able to answer with numbers:
 
 Both read the same cases from `prefill-cases.json`.
 
+## The agent eval
+
+`agents/ideas.json` holds the 50 app ideas for `pnpm eval:agents` (coding agents with and without StackWise, scored by the rules engine). Unlike the cases below, Claude drafted these ideas (the owner's decision of 2026-12-09 for the agent eval); each stays `"reviewed": false` until the owner has read it and its answers, and a paid run skips unreviewed ideas. Results go to `agents/results/`. Method, limits and the cost estimate: [docs/EVAL-AGENTS.md](../docs/EVAL-AGENTS.md).
+
 ## Who writes the cases
 
 Michael writes every case. Claude does not generate eval questions or answers for this project. The harness, the grader and its tests exist; the cases file is empty on purpose.
