@@ -4,7 +4,7 @@ import type { CatalogIndex } from "@/engine/evaluate";
 import { dependenciesIn, guardInstall, installedPackages, liveCommands, liveReason, type GuardDecision } from "@/engine/guard";
 import { PLAN_FILE } from "@/engine/names";
 import { planReport } from "@/engine/planops";
-import { doneChecks, failReason, fingerprint, MAX_RETURNS, readState, runChecks, saveState, sessionChanged, type CheckRun, type Runner } from "./done";
+import { checkLabel, doneChecks, failReason, fingerprint, MAX_RETURNS, readState, runChecks, saveState, sessionChanged, visualCommand, type CheckRun, type Runner } from "./done";
 import { projectPlanFileSchema, type ProjectPlanFile } from "./registry";
 import { selectLessons, lessonLine, type Lesson } from "@/engine/lessons";
 import { stackwiseHome } from "@/local/home";
@@ -136,6 +136,8 @@ export interface DoneDeps {
   /** Where memory lives; null leaves it alone. */
   memoryHome?: string | null;
   index?: CatalogIndex;
+  /** The command that runs the visual check, when the bundle's path is known. */
+  visual?: string | null;
 }
 
 /** The session's outcome, once: its lessons get the credit or the blame, and the outcome is logged. */
@@ -168,7 +170,7 @@ export function decideDone(input: HookInput, projectDir: string | undefined, dep
   const none = { output: "", runs: [] };
   const plan = dir ? readPlanFile(dir, deps.read) : null;
   if (!dir || !plan) return none;
-  const checks = doneChecks(dir, deps.env, deps.read);
+  const checks = doneChecks(dir, deps.env, deps.read, undefined, deps.visual ?? null);
   if (!checks.length) return none;
   const session = input.session_id ?? "unknown";
   const state = (deps.state ?? readState)(dir, session);
@@ -184,10 +186,16 @@ export function decideDone(input: HookInput, projectDir: string | undefined, dep
   if (so >= MAX_RETURNS) {
     save(dir, remember(deps, state, plan, false, runs));
     const failed = runs.find((r) => !r.ok)!;
-    return { output: JSON.stringify({ systemMessage: `StackWise's done check still fails (\`${failed.command}\`) after ${MAX_RETURNS} returns; stopping anyway so you can look.` }), runs };
+    return { output: JSON.stringify({ systemMessage: `StackWise's done check still fails (${checkLabel(failed.command)}) after ${MAX_RETURNS} returns; stopping anyway so you can look.` }), runs };
   }
   save(dir, { ...state, returns: so + 1 });
   return { output: JSON.stringify({ decision: "block", reason: failReason(runs, so + 1) }), runs };
+}
+
+/** The visual check through this same bundle, when the hook runs from it (`node .../stackwise.mjs done`). */
+function bundleVisual(): string | null {
+  const self = process.argv[1];
+  return self && self.endsWith(".mjs") ? visualCommand(path.resolve(self)) : null;
 }
 
 async function readStdin(): Promise<HookInput> {
@@ -201,7 +209,7 @@ export async function runHook(index: () => CatalogIndex, event: HookEvent = "gua
     const input = await readStdin();
     const dir = process.env.CLAUDE_PROJECT_DIR;
     const out =
-      event === "guard" ? hookOutput(decideHook(index(), input, dir)) : event === "edit" ? decideEdit(index(), input, dir) : event === "start" ? startOutput(index(), dir ?? input.cwd, undefined, input.session_id) : decideDone(input, dir, { index: index() }).output;
+      event === "guard" ? hookOutput(decideHook(index(), input, dir)) : event === "edit" ? decideEdit(index(), input, dir) : event === "start" ? startOutput(index(), dir ?? input.cwd, undefined, input.session_id) : decideDone(input, dir, { index: index(), visual: bundleVisual() }).output;
     if (out) process.stdout.write(`${out}\n`);
   } catch (error) {
     console.error(`StackWise ${event} hook skipped: ${(error as Error).message}`);
