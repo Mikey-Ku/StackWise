@@ -838,6 +838,12 @@ a.ws-costlines__row {
 .ws-spec__pick {
   max-width: 360px;
 }
+.ws-spec__agents {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
 
 /* ---------- v0.5: moving parts, wiring and local folders ---------- */
 

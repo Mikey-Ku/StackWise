@@ -6,6 +6,7 @@ import { buildSpecPack, type SpecDetails, type SpecFile } from "./spec";
 import { buildTask, isOwn } from "./own";
 import { buildPlan, buildPlanMarkdown } from "./buildplan";
 import { testPlan, testPlanText } from "./testplan";
+import { agentPackFiles, type AgentTarget } from "./agentconfig";
 
 /**
  * The project pack: the spec pack plus what an AI builder needs to work through it on its own.
@@ -37,6 +38,25 @@ export interface ProjectOptions {
    * name the plugin's tools.
    */
   plugin?: boolean;
+  /**
+   * Other coding agents to set up too (agentconfig.ts): GitHub Copilot in VS Code, Cursor, Roo Code,
+   * Codex. Each gets its instructions file; VS Code and Cursor also get an MCP config, since theirs
+   * can name the project with a workspace variable. Roo Code's and Codex's need the folder's
+   * absolute path, which a download doesn't know: `stackwise setup --roo|--codex` writes them.
+   */
+  agents?: AgentTarget[];
+}
+
+/** The plugin's bundled server inside a StackWise checkout (no `path` here: this runs in the browser too). */
+export const bundleIn = (stackwiseRoot: string) => `${stackwiseRoot.replace(/\/+$/, "")}/plugin/server/stackwise.mjs`;
+
+/** The pack with the chosen agents' files added, merged into a file the pack already has (a builder's AGENTS.md). */
+function withAgents(files: SpecFile[], options: ProjectOptions): SpecFile[] {
+  if (!options.agents?.length) return files;
+  const source = options.stackwiseRoot ? { bundle: bundleIn(options.stackwiseRoot) } : options.mcpUrl ? { mcpUrl: options.mcpUrl } : {};
+  const added = agentPackFiles(options.agents, source, (name) => files.find((f) => f.name === name)?.content ?? null).files;
+  const byName = new Map(added.map((f) => [f.path, f.content]));
+  return [...files.map((f) => (byName.has(f.name) ? { ...f, content: byName.get(f.name)! } : f)), ...added.filter((f) => !files.some((g) => g.name === f.path)).map((f) => ({ name: f.path, content: f.content }))];
 }
 
 /** The MCP server's name in tool names: `mcp__<server>__check_stack`. A plugin's server is namespaced. */
@@ -75,6 +95,10 @@ function resultLine(r: CheckResult): string {
 }
 
 export function buildProjectPack(index: CatalogIndex, input: PlanInput, selection: Selection, details: ProjectDetails, options: ProjectOptions = {}): SpecFile[] {
+  return withAgents(buildPack(index, input, selection, details, options), options);
+}
+
+function buildPack(index: CatalogIndex, input: PlanInput, selection: Selection, details: ProjectDetails, options: ProjectOptions): SpecFile[] {
   const spec = buildSpecPack(index, input, selection, { ...details, notes: details.notes ?? details.plan.notes, custom: details.custom ?? details.plan.custom, links: details.links ?? details.plan.links });
   const name = details.appName.trim() || "My app";
   const builder = index.catalog.planning.builders.find((b) => b.id === details.builderId);
