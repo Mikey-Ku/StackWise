@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { RepoSignals } from "./repoplan";
 
 /**
  * Everything StackWise knows lives in /data as JSON. These schemas are the contract for those
@@ -236,6 +237,8 @@ export interface Catalog {
   planning: Planning;
   learn: Learn;
   logos: Record<string, Logo>;
+  /** Clues for reading an existing project into a plan (data/repo-signals.json). */
+  repoSignals?: RepoSignals;
 }
 
 export type Answer = "yes" | "no" | "not_sure";

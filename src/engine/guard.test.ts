@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dependenciesIn, guardInstall, installedPackages, liveCommands, liveReason, optionPackages, packageIndex } from "./guard";
+import { dependenciesIn, guardInstall, installedPackages, liveCommands, liveReason, optionPackages, packageIndex, proseNames } from "./guard";
 import { recommend } from "./score";
 import type { SharedPlan } from "./share";
 import type { Option, PlanInput } from "./schema";
@@ -92,5 +92,14 @@ describe("package.json and live commands", () => {
     expect(liveCommands("netlify deploy")).toEqual([]);
     expect(liveCommands("supabase start && pnpm dev")).toEqual([]);
     expect(liveReason(liveCommands("vercel --prod"))).toContain("until you say yes");
+  });
+});
+
+describe("proseNames", () => {
+  it("stops a package list at the first ordinary word or the sentence's end", () => {
+    expect(proseNames("openai and set its base URL to https://api.fireworks.ai/inference/v1.")).toEqual(["openai"]);
+    expect(proseNames("inngest and add a server route that calls serve() with your functions.")).toEqual(["inngest"]);
+    expect(proseNames("@supabase/supabase-js @supabase/ssr")).toEqual(["@supabase/supabase-js", "@supabase/ssr"]);
+    expect(proseNames("resend.")).toEqual(["resend"]);
   });
 });

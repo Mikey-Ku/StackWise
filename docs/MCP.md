@@ -25,6 +25,8 @@ claude mcp add --transport http --scope user stackwise http://127.0.0.1:4310/api
 
 `--scope user` makes StackWise available in every Claude Code session. `claude mcp list` then shows `stackwise` as connected while StackWise is open. The card in Settings shows the same, and says so when Claude Code points at an old address.
 
+**GitHub Copilot in VS Code, Cursor, Roo Code, Codex.** In the project folder, `stackwise setup --vscode` (or `--cursor`, `--roo`, `--codex`) writes that agent's MCP config, which starts the plugin's bundled server, so StackWise's app doesn't need to be running, and an instructions file with StackWise's loop. Codex also gets the plugin's hooks. What each agent can and can't enforce: [AGENTS.md](AGENTS.md).
+
 **Any other agent.** Add an HTTP MCP server named `stackwise` at that address. Most agents take a block like this in their config:
 
 ```json
@@ -254,6 +256,23 @@ Gives a project folder with no `stackwise.plan.json` its first plan: `app_name`,
 ```json
 {"plan_id": "3f9c2a71b0d84e5c", "file": "stackwise.plan.json",
  "plan": {"app": "Fade", "verdict": "warning", "stack": ["framework: Next.js", "hosting: Vercel", "database: Supabase", "login: Supabase Auth"], "...": "as get_plan's summary"}}
+```
+
+### `read_repo`
+
+For a project that already exists: reads its `package.json` files (workspaces too), Python manifests, config files and the variable NAMES in its example env files (never a value), and proposes its plan. `folder?` (defaults to the project the server runs in), `write?`, `parts?` (the person's answers to the questions; `""` keeps a part empty), `app_name?`, `note?`. Without `write` nothing is saved: it returns, per part, what it found with the file and line and a confidence (high: the service's own package or config file; medium: two weaker clues), the questions it couldn't settle (two candidates, or one weak clue) and what it didn't find. With `write: true` it saves the plan in `~/.stackwise` and writes `stackwise.plan.json` into the folder, only if the folder has none. Same folder rules as `export_project`. See [docs/IMPORT.md](IMPORT.md).
+
+```json
+{"folder": "/Users/me/Projects/shop"}
+```
+```json
+{"folder": "/Users/me/Projects/shop",
+ "found": [{"part": "framework", "option": "nextjs", "name": "Next.js", "confidence": "high", "evidence": ["package \"next\" in package.json:14"]},
+           {"part": "payments", "option": "stripe", "name": "Stripe", "confidence": "high", "evidence": ["package \"stripe\" in package.json:22", "variable STRIPE_SECRET_KEY in .env.example:3"]}],
+ "questions": [{"part": "hosting", "question": "Fly.io and Vercel could each be this project's hosting. Which one does it use?", "candidates": [{"option": "fly-io", "name": "Fly.io", "confidence": "high", "evidence": ["file in fly.toml"]}, {"option": "vercel", "name": "Vercel", "confidence": "high", "evidence": ["file in vercel.json"]}]}],
+ "not_found": ["domain", "files", "ai", "..."],
+ "unlisted": [{"part": "login", "name": "Auth.js (NextAuth)", "evidence": ["package \"next-auth\" in package.json:17"]}],
+ "next": "Nothing was written. Show the person what was found and ask the questions; ..."}
 ```
 
 ### `record_lesson`

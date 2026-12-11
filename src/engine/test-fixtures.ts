@@ -1,6 +1,7 @@
 import path from "node:path";
 import { indexCatalog, type CatalogIndex } from "./evaluate";
 import { loadCatalog } from "./load";
+import { repoSignalsSchema } from "./repoplan";
 import type { Catalog, Fact, FactValue, Option, PlanInput, ProductRule, SlotId } from "./schema";
 
 /**
@@ -143,9 +144,32 @@ export const fixtureProductRules: ProductRule[] = [
   },
 ];
 
+/** Clues over the fixture options, one of each kind. */
+export const fixtureRepoSignals = repoSignalsSchema.parse({
+  exclusive: [["fw-server", "fw-browser"]],
+  signals: [
+    { option: "fw-server", package: "serverkit" },
+    { option: "fw-browser", package: "bundler", with: ["ui"], near: "index.html" },
+    { option: "host-serverless", file: "cloudco.json" },
+    { option: "host-server", file: "boxco.toml" },
+    { option: "db-hosted", package: "acme-sdk", strength: "weak" },
+    { option: "db-hosted", env: "^ACME_", strength: "weak" },
+    { option: "login-acme", package: "acme-sdk", strength: "weak" },
+    { option: "db-file", text: "*.prisma", pattern: 'provider\\s*=\\s*"sqlite"' },
+    { option: "pay-card", package: "payco" },
+    { option: "pay-card", env: "^PAYCO_" },
+    { option: "pay-merchant", package: "sellerco" },
+    { option: "files-direct", package: "s3-like", strength: "weak" },
+    { option: "files-direct", env: "^DIRECT_", strength: "weak" },
+    { option: "scrape-api", package: "s3-like", strength: "weak" },
+    { option: "ai-paid", package: "brainco", ecosystem: "pypi" },
+    { unlisted: "Some auth library", slot: "login", package: "authlib" },
+  ],
+});
+
 export function fixtureCatalog(overrides: Partial<Catalog> = {}): Catalog {
   // Starting picks name real options, so fixture plans pick by score alone unless a test sets one.
-  return { ...realCatalog, planning: { ...realCatalog.planning, starting_picks: {} }, options: fixtureOptions, productRules: fixtureProductRules, ...overrides };
+  return { ...realCatalog, planning: { ...realCatalog.planning, starting_picks: {} }, options: fixtureOptions, productRules: fixtureProductRules, repoSignals: fixtureRepoSignals, ...overrides };
 }
 
 export function fixtureIndex(overrides: Partial<Catalog> = {}): CatalogIndex {

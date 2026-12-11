@@ -82,4 +82,12 @@ describe("data", () => {
     expect(byPackage.get("stripe")?.map((o) => o.id)).toContain("stripe");
     for (const name of byPackage.keys()) expect(name, name).toMatch(/^(@[a-z0-9][\w.-]*\/)?[a-z0-9][\w.-]*$/);
   });
+
+  it("has clues for reading existing projects, and eval labels that name real options in the right part", () => {
+    expect(catalog.repoSignals?.signals.length).toBeGreaterThan(100);
+    const index = indexCatalog(catalog);
+    const cases = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "evals", "repo-import", "cases.json"), "utf8")) as { id: string; labels: Record<string, string> }[];
+    const bad = cases.flatMap((c) => Object.entries(c.labels).filter(([slot, id]) => !index.optionsById.get(id)?.slots.includes(slot as never)).map(([slot, id]) => `${c.id} ${slot}=${id}`));
+    expect(bad).toEqual([]);
+  });
 });

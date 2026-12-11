@@ -18,10 +18,12 @@ It needs Node 20 or newer on the PATH. Plans are the same files the app uses, in
 | `plugin/.mcp.json` | Starts `node ${CLAUDE_PLUGIN_ROOT}/server/stackwise.mjs` |
 | `plugin/server/stackwise.mjs` | The server, the engine and the whole catalog in one file (about 1.2 MB) |
 | `plugin/hooks/hooks.json` | PreToolUse on Bash: `node .../stackwise.mjs guard` |
-| `plugin/skills/plan` | `/stackwise:plan`: reads the project, asks what it can't tell, `start_plan` writes `stackwise.plan.json` |
+| `plugin/skills/plan` | `/stackwise:plan`: reads the project (`read_repo`), asks what it can't tell, `start_plan` writes `stackwise.plan.json` |
 | `plugin/skills/check` | `/stackwise:check [change]`: the stack or one swap, with fixes, sources and cost |
 | `plugin/skills/build` | `/stackwise:build`: `export_project` writes the spec, tasks with test plans and an agent per part |
 | `plugin/agents/stack-guard.md` | Checks and records any stack change |
+
+The same bundled server runs in GitHub Copilot, Cursor, Roo Code and Codex through `stackwise setup --vscode|--cursor|--roo|--codex`, and Codex runs the hooks too, since it reads Claude Code's hook format: see [AGENTS.md](AGENTS.md).
 
 ## Why one bundled file
 
@@ -46,7 +48,7 @@ All four hooks run the same bundle (`node stackwise.mjs <event>`, `src/mcp/hook.
 
 - **Live commands wait for you** (`guard`, PreToolUse on Bash). A production deploy (`vercel --prod`, `netlify deploy --prod`, `fly deploy`, `railway up`, `wrangler deploy`, `firebase deploy`), a push to a remote database (`supabase db push`), a new Supabase project or a change to Vercel's env vars comes back as "ask", so Claude Code asks you first. Previews and local runs go through. In a headless run nobody can say yes, so these never run there. The list is `LIVE_COMMANDS` in `src/engine/guard.ts`.
 - **package.json edited by hand** (`edit`, PostToolUse on Edit, Write and MultiEdit). The packages the file now lists go through the install guard. The edit has already happened, so a problem comes back as feedback telling Claude to take the package back out.
-- **The done check** (`done`, Stop; `src/mcp/done.ts`). When Claude tries to finish, StackWise runs the project's `typecheck`, `lint` and `test` scripts (those that exist, with the package manager its lockfile names, `CI=1`), stopping at the first failure. If one fails, Claude is sent back with the command and the last 30 lines of its output, at most 3 times a session; after that it stops and you see a message. It runs only when the session changed something: the session start saves a fingerprint of the git tree (HEAD, status, diff, leaving out `.stackwise/`), and an unchanged tree skips the check, so work left uncommitted before the session doesn't trigger it. `STACKWISE_DONE_CHECKS` (a JSON array of commands) replaces the scripts, which is how a loop sets its own check; `STACKWISE_DONE_CHECK=off` turns it off.
+- **The done check** (`done`, Stop; `src/mcp/done.ts`). When Claude tries to finish, StackWise runs the project's `typecheck`, `lint` and `test` scripts (those that exist, with the package manager its lockfile names, `CI=1`), stopping at the first failure. If one fails, Claude is sent back with the command and the last 30 lines of its output, at most 3 times a session; after that it stops and you see a message. It runs only when the session changed something: the session start saves a fingerprint of the git tree (HEAD, status, diff, leaving out `.stackwise/`), and an unchanged tree skips the check, so work left uncommitted before the session doesn't trigger it. `STACKWISE_DONE_CHECKS` (a JSON array of commands) replaces the scripts, which is how a loop sets its own check; `STACKWISE_DONE_CHECK=off` turns it off. For a web app the visual check runs last: it starts the app, opens its pages in headless Chrome and fails on errors or blank pages, with screenshots Claude can open ([VISUAL.md](VISUAL.md)).
 - **Session start** (`start`, SessionStart). Claude gets a few lines: the app, the stack with who picked each part, open problems, and how the guards work. It also saves the fingerprint the done check compares against.
 
 Checked headless with Haiku in a throwaway git project whose `add` subtracted: asked only to say hello, nothing ran; asked to add `mul`, the done check failed, Claude fixed `add` (not the check) and the check passed.
