@@ -162,4 +162,16 @@ describe("stackwise done", () => {
     expect(result.code).toBe(1);
     expect(result.lines).toEqual(expect.arrayContaining(["FAILED  pnpm typecheck", expect.stringContaining("not run  pnpm test"), "line\nlast"]));
   });
+
+  it("adds the visual check for a web app and names it in plain words", () => {
+    const web = fs.mkdtempSync(path.join(os.tmpdir(), "sw-done-web-"));
+    fs.writeFileSync(path.join(web, "package.json"), JSON.stringify({ scripts: { dev: "next dev", test: "vitest" }, dependencies: { next: "16.0.0" } }));
+    const seen: string[] = [];
+    const run = (command: string) => (seen.push(command), { status: command.includes("visual") ? 1 : 0, output: "/wrapped: HTTP 500" });
+    const result = doneCommand(web, {}, run, '"node" "/plugin/stackwise.mjs" visual');
+    expect(seen.at(-1)).toContain("visual");
+    expect(result.code).toBe(1);
+    expect(result.lines).toEqual(expect.arrayContaining(["FAILED  the visual check", expect.stringContaining("the visual check failed")]));
+    fs.rmSync(web, { recursive: true, force: true });
+  });
 });

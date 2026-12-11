@@ -16,6 +16,7 @@
     "eval:prefill": "tsx --env-file-if-exists=.env.local scripts/eval-prefill.ts",
     "eval:plain-llm": "tsx --env-file-if-exists=.env.local scripts/eval-plain-llm.ts",
     "eval:questions": "tsx scripts/eval-questions.ts",
+    "eval:visual": "tsx scripts/eval-visual.ts",
     "check:sources": "tsx --env-file-if-exists=.env.local scripts/check-sources.ts",
     "draft:option": "tsx --env-file-if-exists=.env.local scripts/draft-option.ts",
     "build:logos": "tsx scripts/build-logos.ts",

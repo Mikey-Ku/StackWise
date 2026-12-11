@@ -31,7 +31,7 @@ A blocked loop doesn't run. `waves` orders the tasks: each wave holds the tasks 
 
 1. The project needs its `stackwise.plan.json` (the route writes it if it's missing), since the hooks read the plan from there.
 2. For each wave, each task gets `claude -p` with its prompt: the loop's goal, the task brief with its test plan, lessons from earlier runs (once memory is on), and how it finishes. Flags: `--output-format stream-json`, `--max-turns`, `--permission-mode acceptEdits`, the plugin (`--plugin-dir`), the budget left, and a narrow `--allowedTools` list (file tools, the package managers, `node`, `tsc`, read-only git plus `add` and `commit`, the loop's checks). Anything else is refused, since nobody is there to say yes; production deploys come back as "ask" from the guard, so they never run.
-3. The loop's checks go to the done check through `STACKWISE_DONE_CHECKS`, so Claude is sent back while one fails.
+3. The loop's checks go to the done check through `STACKWISE_DONE_CHECKS`, so Claude is sent back while one fails. A check written as `stackwise visual` is the visual check ([VISUAL.md](VISUAL.md)).
 4. When Claude ends, StackWise runs the checks itself. A task passes only if Claude finished without an error and the checks pass: the outcome is the checks', not the agent's word.
 5. A failed task ends the run; the tasks after it are skipped. A run also ends when the budget is spent (`over-budget`) or when you stop it (every Claude it started is killed).
 

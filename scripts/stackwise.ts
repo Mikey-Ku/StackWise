@@ -5,6 +5,7 @@ import path from "node:path";
 import { AGENT_TARGET_INFO, AGENT_TARGETS, vscodeAddMcpCommand, type AgentTarget } from "@/engine/agentconfig";
 import { bundlePath, writeAgentSetup } from "@/local/agentsetup";
 import { doneCommand } from "@/local/donecheck";
+import { visualCommand } from "@/mcp/done";
 
 /**
  * `stackwise`, run in any project folder:
@@ -148,7 +149,8 @@ function setupAgents(targets: AgentTarget[], folderArg: string | undefined) {
 
 function done(folderArg: string | undefined) {
   const folder = folderFrom(folderArg);
-  const result = doneCommand(folder);
+  const bundle = bundlePath(ROOT);
+  const result = doneCommand(folder, process.env, undefined, fs.existsSync(bundle) ? visualCommand(bundle) : null);
   for (const line of result.lines) say(line);
   process.exitCode = result.code;
 }

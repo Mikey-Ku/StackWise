@@ -7,7 +7,7 @@ import type { CatalogIndex } from "@/engine/evaluate";
 import { checkLoop, loopPrompt, waves } from "@/engine/loops";
 import { PLAN_FILE } from "@/engine/names";
 import type { Loop, SharedPlan } from "@/engine/share";
-import { doneChecks, runChecks, type CheckRun, type Runner } from "@/mcp/done";
+import { checkLabel, doneChecks, runChecks, visualCommand, type CheckRun, type Runner } from "@/mcp/done";
 
 /**
  * The loop runner: starts headless Claude Code (`claude -p`) for each task of a loop, wave by
@@ -396,9 +396,9 @@ function runTask(
         return resolve(false);
       }
       // The outcome is the checks', run by StackWise itself, not the agent's word.
-      const checks = runChecks(doneChecks(cwd, { ...env, STACKWISE_DONE_CHECK: undefined }), cwd, options.checkRunner);
+      const checks = runChecks(doneChecks(cwd, { ...env, STACKWISE_DONE_CHECK: undefined }, undefined, undefined, options.pluginDir ? visualCommand(path.join(options.pluginDir, "server", "stackwise.mjs")) : null), cwd, options.checkRunner);
       const passed = result.ok && checks.every((c) => c.ok);
-      const error = !result.ok ? `Claude Code stopped: ${(result.text ?? "error").trim().replace(/[.!?]+$/, "")}.` : passed ? undefined : `\`${checks.find((c) => !c.ok)!.command}\` still fails.`;
+      const error = !result.ok ? `Claude Code stopped: ${(result.text ?? "error").trim().replace(/[.!?]+$/, "")}.` : passed ? undefined : `${checkLabel(checks.find((c) => !c.ok)!.command)} still fails.`;
       update(task.id, { ...base, status: passed ? "passed" : "failed", checks, ...(error ? { error } : {}) });
       options.hooks?.onTaskDone?.({ run: record, task: record.tasks[task.id], buildTask: task, lessonsUsed: lessons.ids });
       resolve(passed);
