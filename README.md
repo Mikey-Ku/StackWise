@@ -118,7 +118,10 @@ Or, inside Claude Code: `/plugin install stackwise --marketplace Mikey-Ku/StackW
 - `/stackwise:check [a change]` checks the stack or one swap and explains each problem with its fix, source and cost.
 - `/stackwise:build` writes the spec, setup steps, tasks with their test plans and an agent per part into the project.
 - The `stack-guard` agent checks and records any stack change.
-- **The install guard.** Before Claude runs `npm`, `pnpm`, `yarn` or `bun` to add a package, StackWise looks up the service behind it (from the install commands in each service's sourced setup steps) and checks it against the plan. It stops the install only when the rules block that service next to the rest of the plan, or when it would quietly replace a service the plan picked, and tells Claude how to check and record the change instead. Packages StackWise doesn't know go through.
+- **The install guard.** Before Claude runs `npm`, `pnpm`, `yarn` or `bun` to add a package, StackWise looks up the service behind it (from the install commands in each service's sourced setup steps) and checks it against the plan. It stops the install only when the rules block that service next to the rest of the plan, or when it would quietly replace a service the plan picked, and tells Claude how to check and record the change instead. Packages StackWise doesn't know go through. The same check runs when Claude edits `package.json` by hand.
+- **Live commands wait for you.** Production deploys, pushes to a remote database and new paid projects come back to you as a question; previews and local runs go through.
+- **The done check.** When Claude says it's finished, StackWise runs the project's typecheck, lint and test scripts and sends Claude back with what failed, up to three times. It runs only if the session changed something.
+- **Session start.** Claude starts every session knowing the plan's stack and its open problems.
 
 How it's built: [docs/PLUGIN.md](docs/PLUGIN.md).
 
