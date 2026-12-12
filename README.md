@@ -142,6 +142,17 @@ Or, inside Claude Code: `/plugin install stackwise --marketplace Mikey-Ku/StackW
 
 How it's built: [docs/PLUGIN.md](docs/PLUGIN.md).
 
+### The Codex plugin
+
+The same `plugin/` folder installs in Codex too: the same MCP server, the same three skills, and the same hooks once you trust them.
+
+```bash
+codex plugin marketplace add Mikey-Ku/StackWise
+codex plugin add stackwise@stackwise
+```
+
+Start `codex` in the project folder: Codex doesn't tell a plugin's server which project it's in, so StackWise takes the folder Codex was started in. In Codex the skills are `$stackwise:plan`, `$stackwise:check` and `$stackwise:build`. Codex was not run live; only the config and manifest were tested. What Codex gets from the plugin and what from `stackwise setup --codex`: [docs/PLUGIN.md](docs/PLUGIN.md#codex).
+
 ### Copilot, Cursor, Roo Code and Codex
 
 `stackwise setup --vscode`, `--cursor`, `--roo` or `--codex` in a project writes that agent's MCP config (starting the same bundled server as the plugin) and an instructions file that asks it to follow the plugin's loop: check the stack before installing or switching a service, never deploy without a yes, and run `stackwise done` before saying it's finished. Codex reads Claude Code's hook format, so it also gets the install guard, the done check and the session summary as real hooks. Copilot, Cursor and Roo Code get the loop as instructions only, which a model can skip. The table of what each agent can and can't enforce, and what has and hasn't been run in each, is in [docs/AGENTS.md](docs/AGENTS.md).

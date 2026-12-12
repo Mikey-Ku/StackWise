@@ -4,6 +4,8 @@ StackWise was built around Claude Code: the plugin gives it the MCP tools and fo
 
 The short version: every agent gets the tools and the loop written as instructions. Only Claude Code and Codex get the loop as hooks that run whether the agent remembers or not. Everywhere else the guards are requests, and `stackwise done` is the check any agent can be told to run.
 
+Codex has two ways in: the plugin (the same `plugin/` folder Claude Code installs, through Codex's own manifest and marketplace: `codex plugin marketplace add Mikey-Ku/StackWise`, then `codex plugin add stackwise@stackwise`), or `stackwise setup --codex` in one project. The table has both; [PLUGIN.md](PLUGIN.md#codex) explains the plugin. Codex was not run live; only the config and manifest were tested.
+
 ## Setup
 
 From a StackWise checkout with the `stackwise` command linked (`pnpm link --global`), in the project folder:
@@ -24,17 +26,18 @@ The Export dialog has the same choice under "Also set up". A download doesn't kn
 
 ## What each agent gets
 
-| | Claude Code (plugin) | GitHub Copilot in VS Code | Cursor | Roo Code | Codex CLI |
-|---|---|---|---|---|---|
-| MCP config | `plugin/.mcp.json` | `.vscode/mcp.json` (`servers`) | `.cursor/mcp.json` | `.roo/mcp.json` | `.codex/config.toml` `[mcp_servers.stackwise]` |
-| Instructions | plugin skills, `stack-guard` agent | `.github/copilot-instructions.md` | `AGENTS.md` | `.roo/rules/stackwise.md` | `AGENTS.md` |
-| StackWise's MCP tools | Yes | Yes | Yes | Yes | Yes |
-| Install guard (stop a package that breaks the plan) | Hook, enforced | Instructions only | Instructions only | Instructions only | Hook, enforced (`.codex/hooks.json`) |
-| Production deploys wait for the person | Hook asks the person | Instructions only | Instructions only | Instructions only | Instructions only: Codex doesn't support a hook's "ask" yet |
-| package.json edited by hand | Hook | No | No | No | No (edits go through `apply_patch`, which the hook doesn't read) |
-| Done check before finishing | Stop hook, sends it back up to 3 times | `stackwise done`, if it follows the instructions | `stackwise done`, same | `stackwise done`, same | Stop hook, sends it back up to 3 times |
-| Plan summary and lessons at session start | Hook | No (the instructions point at `get_plan` and `get_playbook`) | No, same | No, same | Hook |
-| Project named by | `CLAUDE_PROJECT_DIR` | `${workspaceFolder}` | `${workspaceFolder}` | the folder's absolute path | the folder's absolute path |
+| | Claude Code (plugin) | GitHub Copilot in VS Code | Cursor | Roo Code | Codex (plugin) | Codex (`stackwise setup --codex`) |
+|---|---|---|---|---|---|---|
+| MCP config | `plugin/.mcp.json` | `.vscode/mcp.json` (`servers`) | `.cursor/mcp.json` | `.roo/mcp.json` | `plugin/.codex-plugin/plugin.json` (`mcpServers`) | `.codex/config.toml` `[mcp_servers.stackwise]` |
+| Instructions | plugin skills, `stack-guard` agent | `.github/copilot-instructions.md` | `AGENTS.md` | `.roo/rules/stackwise.md` | plugin skills | `AGENTS.md` |
+| StackWise's MCP tools | Yes | Yes | Yes | Yes | Yes | Yes |
+| Install guard (stop a package that breaks the plan) | Hook, enforced | Instructions only | Instructions only | Instructions only | Hook, enforced once you trust the plugin's hooks (`plugin/hooks/hooks.json`) | Hook, enforced (`.codex/hooks.json`) |
+| Production deploys wait for the person | Hook asks the person | Instructions only | Instructions only | Instructions only | No: Codex doesn't support a hook's "ask" yet | Instructions only, same reason |
+| package.json edited by hand | Hook | No | No | No | No (the hook runs on `apply_patch` but gets a patch, not a file path) | No (edits go through `apply_patch`, which the hook doesn't read) |
+| Done check before finishing | Stop hook, sends it back up to 3 times | `stackwise done`, if it follows the instructions | `stackwise done`, same | `stackwise done`, same | Stop hook, sends it back up to 3 times | Stop hook, sends it back up to 3 times |
+| Plan summary and lessons at session start | Hook | No (the instructions point at `get_plan` and `get_playbook`) | No, same | No, same | Hook | Hook |
+| Project named by | `CLAUDE_PROJECT_DIR` | `${workspaceFolder}` | `${workspaceFolder}` | the folder's absolute path | the folder `codex` was started in (`PWD`) | the folder's absolute path |
+| Needs a StackWise checkout | No | Yes | Yes | Yes | No | Yes |
 
 "Instructions only" means the agent is asked, in a file it reads on its own, to call `check_stack` before installing or switching a service, never to deploy without a yes, and to run `stackwise done` before saying it's finished. A model can skip an instruction; it can't skip a hook. That is the main difference between these agents for StackWise's purposes, and the reason the done check also exists as a command: it's the same check (`doneChecks` and `runChecks` in `src/mcp/done.ts`), so an agent that does run it gets the same answer the Stop hook would give.
 
@@ -76,9 +79,11 @@ Runs the commands in `STACKWISE_DONE_CHECKS` (a JSON array), or else the project
 
 ## What has been checked, and what hasn't
 
+The Codex plugin has its own test, `src/mcp/codexplugin.test.ts`: the manifest and marketplace against Codex's spec, the server started from an installed copy the way Codex starts it, and the plugin's hooks with Codex's input ([PLUGIN.md](PLUGIN.md#codex)).
+
 Checked here (`src/local/agentsetup.test.ts`, run in CI): `stackwise setup --vscode --cursor --roo --codex` through `bin/stackwise` into a temporary project; then each written config is started exactly as it says (command, args, cwd, env, with `${workspaceFolder}` filled in the way VS Code and Cursor document) from a folder that isn't the project, and the MCP SDK's client lists its tools and reads the project's plan. Codex's hooks are run from `.codex/hooks.json` with Codex's hook input (its extra fields, no `CLAUDE_PROJECT_DIR`): the guard denies an install that would replace the plan's email service, the session start returns the plan's summary, and the Stop hook sends the agent back with a failing test's output. `stackwise done` is run against a failing and then a passing project. `src/engine/agentconfig.test.ts` checks the formats, the merges and the instructions. The config formats were checked against each agent's docs on 2026-12-11.
 
-Not run yet, because each needs Michael to install the editor or extension and sign in: Copilot agent mode in VS Code loading `.vscode/mcp.json` and calling a tool; Cursor; Roo Code; Codex CLI loading the config and trusting the hooks. Until those runs, the claim is "the files match the docs and the server they start works", not "it works in that agent".
+Not run yet, because each needs Michael to install the editor or extension and sign in: Copilot agent mode in VS Code loading `.vscode/mcp.json` and calling a tool; Cursor; Roo Code; Codex CLI loading the config and trusting the hooks; Codex installing the plugin from the marketplace. Codex was not run live; only the config and manifest were tested. Until those runs, the claim is "the files match the docs and the server they start works", not "it works in that agent".
 
 ## Sources
 

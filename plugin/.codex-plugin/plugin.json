@@ -1,0 +1,32 @@
+{
+  "name": "stackwise",
+  "version": "0.1.0",
+  "description": "Checks your app's services against sourced compatibility facts while Codex builds: start a plan, check a change, and stop installs that break the stack.",
+  "author": { "name": "Michael Ku", "url": "https://github.com/Mikey-Ku" },
+  "homepage": "https://github.com/Mikey-Ku/StackWise",
+  "repository": "https://github.com/Mikey-Ku/StackWise",
+  "license": "MIT",
+  "keywords": ["stack", "planning", "mcp", "compatibility", "agents"],
+  "skills": "./skills/",
+  "mcpServers": {
+    "stackwise": {
+      "command": "node",
+      "args": ["./server/stackwise.mjs"],
+      "cwd": ".",
+      "env_vars": ["PWD"],
+      "startup_timeout_sec": 30
+    }
+  },
+  "interface": {
+    "displayName": "StackWise",
+    "shortDescription": "Check your app's services against sourced facts",
+    "longDescription": "StackWise keeps a plan of the services your app uses and checks every pick and every change against sourced compatibility facts, limits and prices. Start a plan from the project, check a swap before making it, and turn the plan into ordered build tasks.",
+    "developerName": "Michael Ku",
+    "category": "Developer Tools",
+    "capabilities": ["Interactive", "Read", "Write"],
+    "websiteURL": "https://github.com/Mikey-Ku/StackWise",
+    "defaultPrompt": ["Start a StackWise plan for this project.", "Check this project's stack with StackWise.", "Would swapping Resend for Postmark break anything?"],
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
+  }
+}

@@ -84,6 +84,8 @@ export interface McpContext {
   /** Whether the project folder already has a plan file. */
   hasProjectPlan?: () => boolean;
   where: "app" | "project";
+  /** Why there's no project folder, when a stdio server couldn't tell (the Codex plugin): start_plan and an empty get_plan say it. */
+  noProject?: string;
   /** How long wait_for_message waits and when an idle agent stops listening. Tests shorten these. */
   pair?: PairSettings;
   /** The project folder the agent runs in, when StackWise knows it (stdio gets CLAUDE_PROJECT_DIR). export_project writes there by default. */
@@ -139,6 +141,7 @@ export function createStackWiseServer(ctx: McpContext): McpServer {
   const sharedPlan = (planId: string | undefined): PlanRecord | string => {
     const id = planId ?? ctx.planId();
     if (!id) {
+      if (ctx.noProject) return ctx.noProject;
       return ctx.where === "app"
         ? "No plan is shared yet. In StackWise (http://localhost:4310), open the plan, open Ask, pick your agent and turn on sharing."
         : "This project has no stackwise.plan.json. Export the project from StackWise to create one.";
@@ -509,7 +512,7 @@ export function createStackWiseServer(ctx: McpContext): McpServer {
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
     },
     async ({ app_name, description, answers, parts, size, priority, note }) => {
-      if (!ctx.startProjectPlan) return fail("start_plan makes a plan for a project folder, through the StackWise plugin or an exported project. Here, start the plan in StackWise and share it from Ask.");
+      if (!ctx.startProjectPlan) return fail(ctx.noProject ?? "start_plan makes a plan for a project folder, through the StackWise plugin or an exported project. Here, start the plan in StackWise and share it from Ask.");
       if (ctx.hasProjectPlan?.()) return fail("This project already has a stackwise.plan.json. Read it with get_plan and change it with update_plan.");
       const index = ctx.index();
       const blank = { v: 1 as const, appName: "", description: "", features: "", answers: {}, size: "up_to_100" as const, priority: "spend_zero" as const, builderId: "claude-code", pinned: {}, notes: {} };
