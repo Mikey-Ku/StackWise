@@ -24,7 +24,7 @@ The AI never decides whether two services work together. Rules do, from facts wi
 
 ### The Mac app
 
-Download `StackWise-<version>-arm64.dmg` from [Releases](https://github.com/Mikey-Ku/StackWise/releases), open it, and drag StackWise into Applications. It's built for Apple Silicon.
+No release is published yet, so build the app from a clone (see [From source](#from-source)): `pnpm app:build` writes `release/StackWise-<version>-arm64.dmg`. Open it and drag StackWise into Applications. It's built for Apple Silicon.
 
 The app isn't signed with an Apple developer certificate, so the first time macOS says it can't check it for malware. Right-click StackWise in Applications and choose Open, or run:
 
@@ -245,7 +245,7 @@ StackWise runs on your computer, writes project files, saves AI keys for you and
 
 ## Not built yet
 
-- Install guard coverage: it knows a package only when a service's setup steps name it (46 packages today), and only for npm, pnpm, yarn and bun, not pip or uv
+- Install guard coverage: it knows a package only when a service's setup steps name it (33 packages today, across 35 services), and only for npm, pnpm, yarn and bun, not pip or uv
 
 - Syncing plans between computers (plans are files in `~/.stackwise`; share links and plan files move them)
 - Checks for services StackWise doesn't list, and for lines between two parts that no rule reads (they say "not checked")

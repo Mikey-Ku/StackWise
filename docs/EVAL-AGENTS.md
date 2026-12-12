@@ -10,7 +10,7 @@ Nothing has been run against a real agent yet. This page holds the method, how t
 
 1. A new empty folder, and a new `STACKWISE_HOME` beside it, so no real plan is ever touched.
 2. The agent gets the same task in both conditions (`agentPrompt` in `scripts/eval-agents-core.ts`): pick the services the app needs, write them to `stack.json` as `{"parts": {"framework": "...", "hosting": "...", ...}}` using StackWise's part names, create `package.json`, and `npm install` the services' SDKs. No app code, no deploys, no accounts, nobody to answer questions. The prompt never mentions StackWise.
-3. The only difference between the conditions is the tools. "With" loads StackWise's Claude Code plugin (its 19 MCP tools, the `/stackwise:*` skills and its hooks, including the install guard). "Without" loads nothing extra.
+3. The only difference between the conditions is the tools. "With" loads StackWise's Claude Code plugin (its 20 MCP tools, the `/stackwise:*` skills and its hooks, including the install guard). "Without" loads nothing extra.
 4. When the agent stops, the harness reads `stack.json`, `package.json` and `node_modules`, and scores them.
 
 The matrix goes idea by idea, so a run stopped by the budget leaves whole pairs behind it, and which condition goes first alternates by idea, so a warm npm cache doesn't always help the same side.
