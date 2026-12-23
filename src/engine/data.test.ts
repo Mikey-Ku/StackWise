@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { indexCatalog } from "./evaluate";
 import { packageIndex } from "./guard";
-import { checkCatalog, unverifiedPairs } from "./integrity";
+import { checkCatalog, pairCoverage, unverifiedPairs } from "./integrity";
 import { loadCatalog } from "./load";
 import { recommend } from "./score";
 
@@ -18,6 +18,12 @@ describe("data", () => {
 
   it("gives every pair of fully researched options a real verdict", () => {
     expect(unverifiedPairs(catalog)).toEqual([]);
+  });
+
+  it("walks real combinations, so the check above can't pass by checking nothing", () => {
+    const { checked, gaps } = pairCoverage(catalog);
+    expect(gaps).toEqual(unverifiedPairs(catalog));
+    expect(checked).toBeGreaterThan(catalog.capabilityRules.length);
   });
 
   it("offers at least one fully researched option for every slot", () => {

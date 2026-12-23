@@ -165,6 +165,14 @@ export function checkCatalog(catalog: Catalog): string[] {
  * slots, with every need switched on, no rule may come back "not verified yet".
  */
 export function unverifiedPairs(catalog: Catalog): string[] {
+  return pairCoverage(catalog).gaps;
+}
+
+/**
+ * The walk behind `unverifiedPairs`, with how many rule and option combinations it evaluated, so
+ * `pnpm stats` can report the size of the check next to its result.
+ */
+export function pairCoverage(catalog: Catalog): { checked: number; gaps: string[] } {
   const index = indexCatalog(catalog);
   const input: PlanInput = {
     answers: Object.fromEntries(catalog.needs.map((n) => [n.id, "yes" as const])),
@@ -173,6 +181,7 @@ export function unverifiedPairs(catalog: Catalog): string[] {
   };
   const full = catalog.options.filter((o) => o.coverage === "full");
   const gaps: string[] = [];
+  let checked = 0;
 
   for (const rule of catalog.capabilityRules) {
     const slots = ruleSlots(rule);
@@ -186,6 +195,7 @@ export function unverifiedPairs(catalog: Catalog): string[] {
     const walk = (i: number, selection: Selection) => {
       if (i === slots.length) {
         const result = evaluateCapabilityRule(index, selection, input, rule);
+        checked++;
         if (result?.level === "unknown") gaps.push(`${rule.id}: ${Object.values(selection).filter(Boolean).join(" + ")}`);
         return;
       }
@@ -193,5 +203,5 @@ export function unverifiedPairs(catalog: Catalog): string[] {
     };
     walk(0, {});
   }
-  return gaps;
+  return { checked, gaps };
 }

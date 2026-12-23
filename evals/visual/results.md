@@ -1,6 +1,6 @@
 # Visual check eval
 
-Run 2026-12-11 with `pnpm eval:visual` (Google Chrome, 11.3s for 12 pages).
+Run 2026-12-23 with `pnpm eval:visual` (Google Chrome, 12.5s for 12 pages).
 
 - Planted bugs caught: **9 of 9**
 - Healthy pages wrongly failed: **0 of 3**
