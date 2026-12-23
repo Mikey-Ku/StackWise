@@ -1,8 +1,8 @@
 name: CI
 
+# Every push to any branch, and every pull request.
 on:
   push:
-    branches: [main]
   pull_request:
 
 # Read-only: CI only checks out and runs checks.

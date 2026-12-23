@@ -33,7 +33,7 @@ Claude Code copies a plugin into its cache and only installs dependencies when t
 
 Before Claude runs a Bash command, the hook reads it from stdin. If the command adds packages with npm, pnpm, yarn or bun, and the project has a `stackwise.plan.json`, StackWise looks up the service behind each package and checks it:
 
-1. **Which service.** Each option's setup steps are sourced text like "Install the Supabase client with npm install @supabase/supabase-js". `packageIndex` reads the install commands out of them, so the map from package to service comes from the same sourced facts as everything else (46 packages today). One package can belong to several services (Supabase's client serves its database, login and storage).
+1. **Which service.** Each option's setup steps are sourced text like "Install the Supabase client with npm install @supabase/supabase-js". `packageIndex` reads the install commands out of them, so the map from package to service comes from the same sourced facts as everything else (33 packages across 35 services today; `pnpm stats` writes the current count to [NUMBERS.md](NUMBERS.md)). One package can belong to several services (Supabase's client serves its database, login and storage).
 2. **Already in the plan.** If the plan uses any service the package is for, the install goes through.
 3. **Where it would go.** For each part the service can fill, the rules run with it in that part. If no rule blocks it and the part is empty, the install goes through.
 4. **Otherwise it stops** with a reason Claude reads: the rule that blocks it with its source, or which of the plan's picks it would replace, and how to go on (`check_stack` with the swap, ask the person, `update_plan`). Once the plan has the service, the same install goes through.
