@@ -1,24 +1,92 @@
-<p align="center"><img src="src/app/icon.svg" width="72" alt=""></p>
+<h1 align="center">StackWise</h1>
 
-# StackWise
+<p align="center">
+  <strong>A rules engine and Model Context Protocol (MCP) server that checks which services in an app's stack work together, then holds a coding agent to that plan.</strong>
+</p>
 
-**Plan an app's stack you understand, then hand it to your coding agent.**
+<p align="center">
+  <a href="https://github.com/Mikey-Ku/StackWise/actions/workflows/ci.yml"><img src="https://github.com/Mikey-Ku/StackWise/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <img src="https://img.shields.io/badge/TypeScript-Next.js%2016-3178C6?logo=typescript&logoColor=white" alt="TypeScript, Next.js 16">
+  <img src="https://img.shields.io/badge/Claude%20Code-plugin-D97757" alt="Claude Code plugin">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT"></a>
+</p>
 
-[![CI](https://github.com/Mikey-Ku/StackWise/actions/workflows/ci.yml/badge.svg)](https://github.com/Mikey-Ku/StackWise/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+<p align="center">
+  <img src="docs/images/stackwise-flow.gif" width="900" alt="Describing an app, confirming the guesses, the plan on the canvas, a part's details, the right-click menu and the export">
+</p>
 
-StackWise is a planning tool for people building their first web apps with AI builders (Lovable, Bolt, Replit, Claude Code, Cursor). You describe the app in a paragraph. StackWise works out what it needs, asks you to confirm each guess, and lays the plan out on a canvas: your app in the middle, a card for every service it needs, a line for every connection. A rules engine checks each connection against sourced facts, so every verdict comes with a reason and a link. When the plan looks right, your coding agent gets it over MCP: the stack, the reasons, an ordered build plan and a test plan for every task.
+AI coding agents pick a host, a database, a login service and a payment provider from memory, and they don't always know that a host that goes to sleep can't run background jobs, or that two services need the same account. StackWise answers that question from facts instead: each service is a JSON file of facts with a source link and a date, rules say what those facts mean together, and a search ranks the stacks that pass. A beginner sees the result as a plan on a canvas, with a reason and a source behind every line. A coding agent gets the same engine as 20 MCP tools, and the Claude Code plugin's hooks hold it to the plan: installs the rules reject are stopped, production deploys wait for a yes, and "done" means the project's checks and a headless Chrome check actually passed. The model never decides whether two services work together.
 
-The AI never decides whether two services work together. Rules do, from facts with a source and a date. AI reads your description, explains the plan, and drafts new facts for a person to review.
+**[Watch the 85-second demo](https://michaelkujr.me/projects/stackwise/)** (captioned, no sound needed). StackWise runs on your own computer; there is no hosted copy.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/stackwise-plan-dark.png">
-  <img alt="A finished plan on the canvas: the app in the middle and a card for each service, joined by checked lines" src="docs/images/stackwise-plan.png">
-</picture>
+## Highlights
 
-![Describing an app, confirming the guesses, the plan, a part's details, the right-click menu and the export](docs/images/stackwise-flow.gif)
+<table>
+  <tr>
+    <td align="center"><h3>9 / 9</h3>planted UI bugs caught by the visual check, each one a bug that passes typecheck and unit tests (12-page test app)</td>
+    <td align="center"><h3>0 / 3</h3>healthy pages wrongly failed by the same check, in the same run</td>
+    <td align="center"><h3>0 / 872</h3>rule and service combinations left without a verdict; CI fails the build if any is "unknown"</td>
+  </tr>
+  <tr>
+    <td align="center"><h3>557</h3>facts from 301 source pages, each with a URL and a date, across 101 services (80 fully researched)</td>
+    <td align="center"><h3>20 + 4</h3>MCP tools, and Claude Code plugin hooks that guard installs, deploys and "done"</td>
+    <td align="center"><h3>561 / 561</h3>tests passing in 58 files, run by GitHub Actions on every push</td>
+  </tr>
+</table>
 
-**[Watch the 85-second demo](https://michaelkujr.me/projects/stackwise/)** (captioned, no sound needed), or read the write-up on the same page: the problem it solves, how it teaches, and what the rules catch. A two-minute walkthrough for giving the demo yourself is in [docs/DEMO.md](docs/DEMO.md).
+Where each number comes from: [docs/NUMBERS.md](docs/NUMBERS.md) (written by `pnpm stats`) and [evals/visual/results.md](evals/visual/results.md) (written by `pnpm eval:visual`). Both commands are free and run offline.
+
+## How it works
+
+```mermaid
+flowchart LR
+  D["App description"] --> Q["Questions<br/>(you confirm each guess)"]
+  F[("Facts<br/>data/options/*.json<br/>source + date")] --> R["Rules engine<br/>51 rules"]
+  Q --> R
+  R --> S["Branch and bound search<br/>best stack + close calls"]
+  S --> C["Plan on the canvas"]
+  S --> M["MCP server<br/>20 tools"]
+  M --> A["Coding agent<br/>Claude Code, Codex,<br/>Copilot, Cursor, Roo Code"]
+  A --> H{"Plugin hooks"}
+  H -- "install the rules block" --> A
+  H -- "checks or pages fail" --> A
+```
+
+1. **Facts.** Every service is a JSON file in `data/options/` with facts a person can check: a free plan's limit, a price, whether it can push live updates. Each fact has a source URL, the date it was checked, and a status (`draft` until a person confirms it on `/review`).
+2. **Rules.** `data/rules/` say what facts mean together: a host that sleeps can't run background jobs; a framework that renders on the server needs a host that runs servers. A rule reads at most two parts, and a missing fact makes a check "unknown", never "works". The data test walks every rule over every fully researched service and fails if any combination comes back unknown.
+3. **Search.** For your answers, size and priority, `recommend` in `src/engine/score.ts` scores stacks with branch and bound (an optimistic bound per depth prunes branches that can't win), checked against a brute-force search in `score.test.ts`. It returns the best stack, its close calls and ranked alternatives per part.
+4. **AI, optionally,** has three narrow jobs: read the description (each guess must quote words that are really there, or it becomes "unclear"), explain the computed plan, and draft new facts for review. It never decides a verdict, a price or a limit.
+5. **Agents** get the plan over MCP: the same engine, 20 tools, no verdicts of their own. The Claude Code plugin adds hooks: PreToolUse stops installs the rules reject and returns "ask" for production deploys; Stop reruns typecheck, lint, tests and the visual check and sends the agent back, at most 3 times.
+
+[docs/LEARNING.md](docs/LEARNING.md) walks through the engine; [docs/DECISIONS.md](docs/DECISIONS.md) says why it's shaped this way.
+
+## How well it works
+
+| Check | Result | Sample | Baseline | Source |
+|---|---|---|---|---|
+| Visual check (done check and loop runner) | 9 of 9 planted bugs caught, 0 of 3 healthy pages failed, 12.5 s | 12 pages, 9 bug kinds | None measured: each planted bug was chosen to pass a typecheck and unit tests (fixture design) | `pnpm eval:visual`, [evals/visual/results.md](evals/visual/results.md) |
+| Every pairing gets a verdict | 0 of 872 combinations unknown | 45 capability rules over 80 fully researched services, every need on | A missing fact would show "unknown"; CI fails on any | `pnpm stats`, [docs/NUMBERS.md](docs/NUMBERS.md) |
+| Search is exact | branch and bound total equals brute force | fixture catalog, plain and pinned plans | brute force over every combination | `src/engine/score.test.ts` |
+| Reading an existing repo into a plan (provisional) | 57 of 61 picks right (93.4% precision), 57 of 78 parts found (73.1% recall) | 24 public repos, 78 labeled parts | none yet | `pnpm eval:repo-import`, [evals/repo-import/RESULTS.md](evals/repo-import/RESULTS.md); labels not yet reviewed by a person |
+
+**Not measured yet: coding agents with and without StackWise.** The question the project exists for is how often a coding agent picks services that don't work together, and whether StackWise changes that. The harness is built and dry-run with a fake agent (`pnpm eval:agents --dry-run`, [docs/EVAL-AGENTS.md](docs/EVAL-AGENTS.md)): 50 app ideas, each run once with and once without the plugin, scored by the rules, with Wilson intervals and a hand-check sample. No paid run has been made, so there are no results:
+
+| | Without StackWise | With StackWise |
+|---|---|---|
+| Runs that picked a broken pairing | [N] of [N] | [N] of [N] |
+| Cost per run | $[N] | $[N] |
+| Time per run | [N] s | [N] s |
+
+## Limits
+
+- **The agent eval has not run.** No with/without numbers exist yet (above). Its judge will be StackWise's own rules, so a hand-checked sample is built into the method.
+- **Every fact is a draft.** All 557 facts carry a source and a date, but none has been confirmed by a person on `/review` yet. "Sourced", not "verified".
+- **The weekly source check has never run.** `.github/workflows/source-check.yml` needs an `ANTHROPIC_API_KEY` repository secret, which isn't set, so every scheduled run so far skipped.
+- **The repo-import numbers are provisional** until the 24 cases' labels are reviewed.
+- **Only Claude Code has been run live.** The Codex plugin and the setups for Copilot, Cursor and Roo Code were tested for config and tool listing only, and Copilot, Cursor and Roo Code get the plan as instructions a model can skip, not hooks ([docs/AGENTS.md](docs/AGENTS.md)).
+- **The install guard knows 33 npm packages** (across 35 services), from the services' sourced setup steps, and only npm, pnpm, yarn and bun.
+- **Local only.** No hosted app, no accounts, no syncing between computers. The Mac app is unsigned, Apple Silicon only, and has no published release yet.
+- Lines between two parts that no rule reads say "not checked", and services outside the catalog can't be checked.
 
 ## Install
 
@@ -62,6 +130,12 @@ Everything works without an API key. For an AI that reads your description, answ
 
 ## Five minutes in
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/stackwise-plan-dark.png">
+  <img alt="A finished plan on the canvas: the app in the middle and a card for each service, joined by checked lines" src="docs/images/stackwise-plan.png">
+</picture>
+
+
 1. Projects. The first page: your plans, the projects StackWise found under your folders (plan one in a click), and examples to open.
 2. Describe your app, or pick a kind of app (web, iOS, Android, both, AI app, online store, internal tool). Confirm each guess; StackWise shows the exact words behind every one. Only the follow-up questions that would change the plan are asked. Pick a priority (spend $0, launch fast, learn, ready to grow), an audience size and your builder.
 3. Read the canvas. Your app in the middle, with its parts in four layers: where it runs (hosting, domain), people (login, payments, email, a phone app), data (database, files, background jobs), and outside services (AI, scraping, data sources, automations, analytics, monitoring). A check on a line means the connection works, `!` a warning, a cross that it doesn't, `?` that a fact is missing. A light flows along the lines that work. Drag any part where you want it; Tidy up puts the layers back.
@@ -71,27 +145,6 @@ Everything works without an API key. For an AI that reads your description, answ
 7. Settings. Account (your name, where plans live), General (what a new plan starts with, the folders StackWise looks in), Appearance, Models (who answers in Ask; a key and a model per built-in AI) and Agents (your coding agents, one Connect button for Claude Code, and the MCP server's status).
 8. Build it. Connect your agent and tell it to build from the plan, or export a project pack: the spec, setup, decisions, tasks with their tests, `.env.example`, and for Claude Code an agent per part, skills and `.mcp.json`.
 
-## How it works
-
-1. Facts. Every service is a JSON file in `data/options/` with facts a person can check: a free plan's limit, a price, whether it can push live updates to browsers. Each fact has a source URL, the date it was checked, and a status. New facts are drafts until someone reviews them on `/review`.
-2. Rules. `data/rules/` say what the facts mean together: a host that falls asleep can't run background jobs; a framework that renders on the server needs a host that runs servers; two Firebase parts share one project. A rule reads at most two parts, and a missing fact makes a check "unknown", never "works".
-3. Search. For your answers, size and priority, StackWise scores every stack (branch and bound, tested against brute force) and shows the best one with its close calls, so you see what nearly won and why.
-4. The canvas is a view of that result. Swap a part and the rules run again; every line's mark is a verdict, not a drawing.
-5. AI, optionally, has three jobs: read your description (its guesses must quote words that are really there), explain the computed plan, and draft new facts for review. It never decides compatibility.
-6. Your agent gets the plan over MCP: the same engine, 20 tools, no verdicts of its own.
-
-On disk:
-
-```
-~/.stackwise/
-  profile.json      your name, theme, defaults, folders
-  library.json      which plans you have and their order
-  plans/<id>.json   one file per plan, shared with agents
-  .env.local        AI keys, in the Mac app (from source they're in the repo's .env.local)
-  server.log        the server started by `stackwise` or the app
-```
-
-The browser keeps a copy of your plans so the canvas opens instantly; the files are the record, and the newer side wins when they differ.
 
 ## Work with a coding agent
 
@@ -159,8 +212,8 @@ Start `codex` in the project folder: Codex doesn't tell a plugin's server which 
 
 ## Keeping the facts true
 
-- Facts live in `data/` as reviewed JSON with a source, a date and a status. `/review` lists the facts the rules read first, and confirming one is a two-line diff.
-- A weekly GitHub workflow rereads every source with Claude and opens a pull request with anything that changed.
+- Facts live in `data/` as sourced, dated JSON. Each one is a `draft` until a person confirms it: `/review` lists the facts the rules read first, and confirming one is a two-line diff. None has been confirmed yet.
+- `pnpm check:sources` rereads each fact's source page with Claude and reports what changed. A weekly GitHub workflow is set up to run it and open a pull request, but it needs an `ANTHROPIC_API_KEY` repository secret that isn't set, so it has skipped every run so far.
 - `pnpm draft:option` researches a new service into a draft file for review; `pnpm check:options -- --id <id>` checks it before it joins the catalog.
 
 ## Commands
@@ -174,6 +227,8 @@ pnpm typecheck && pnpm lint && pnpm build
 pnpm app              # the Mac app in development, on top of pnpm dev
 pnpm app:build        # the dmg, into release/
 
+pnpm stats            # counts data, rules, tools and tests into docs/NUMBERS.md (free, offline)
+pnpm eval:visual      # the visual check on 12 planted-bug pages, into evals/visual/results.md (free)
 pnpm eval:questions   # the question ids eval cases can grade, no AI
 pnpm eval:prefill     # AI pre-fill vs the keyword baseline (needs cases in evals/)
 pnpm eval:plain-llm   # how often a plain LLM picks a stack that breaks a rule
@@ -196,6 +251,7 @@ data/                 everything StackWise knows, as JSON
   learn.json          teaching content and glossary
   logos.json          where each option's logo comes from
   planning.json       sizes, priorities and weights, builders
+  repo-signals.json   clues for reading an existing project into a plan
 public/logos/         the logo files, committed
 src/engine/           rules, search, cost, wiring, layers, build and test plans: no React, fully tested
 src/ai/               Claude, OpenAI and Gemini: pre-fill, explain, talk (optional)
@@ -203,11 +259,15 @@ src/components/       the canvas, its panels, and the plan store
 src/app/              the pages (projects, settings, learn, review) and the API routes
 src/local/            ~/.stackwise: profile, library, found projects, installed agents
 src/project/          a linked project folder: what it is, its env variable names, its icon
-src/mcp/              the MCP server, its stdio command, shared plans and pairing
+src/mcp/              the MCP server, its stdio command, plugin hooks, shared plans and pairing
+src/styles/           mk-ui and its Apple theme
+bin/stackwise         the `stackwise` command
 electron/             the Mac app and its terminal pane (node-pty)
-scripts/              evals, source checker, option drafter, logo fetcher
-evals/                eval cases (written by a person), the agent eval's app ideas, and how to run them
-docs/                 MCP.md, LEARNING.md, DECISIONS.md, DATA.md, DEMO.md, images/
+scripts/              evals, stats, source checker, option drafter, logo fetcher, plugin bundler
+evals/                the agent eval's app ideas, repo-import cases and results, visual check results
+plugin/               the Claude Code (and Codex) plugin: bundled server, hooks, skills, agent
+docs/                 NUMBERS.md (generated), LEARNING.md, DECISIONS.md, MCP.md, PLUGIN.md, AGENTS.md,
+                      EVAL-AGENTS.md, VISUAL.md, IMPORT.md, LOOPS.md, MEMORY.md, DATA.md, DEMO.md, images/
 ```
 
 Start with [docs/LEARNING.md](docs/LEARNING.md) for how it works, and [docs/DECISIONS.md](docs/DECISIONS.md) for why it's shaped this way.
@@ -242,18 +302,6 @@ StackWise runs on your computer, writes project files, saves AI keys for you and
 - Its API answers only StackWise's own page (checked with the Origin and Sec-Fetch-Site headers) and programs on this computer, like Claude Code. Every POST must be JSON.
 - It never shows a key or env value back to the page. The Project panel writes values into your project's `.env.local` and only reports which names are set.
 - Don't put it behind a proxy or on a server: it has no accounts. `STACKWISE_PAIRING=off` turns off pairing and everything that writes files.
-
-## Not built yet
-
-- Install guard coverage: it knows a package only when a service's setup steps name it (33 packages today, across 35 services), and only for npm, pnpm, yarn and bun, not pip or uv
-
-- Syncing plans between computers (plans are files in `~/.stackwise`; share links and plan files move them)
-- Checks for services StackWise doesn't list, and for lines between two parts that no rule reads (they say "not checked")
-- Planning a phone app on its own (a phone app can be added to a web plan today)
-- A Windows or Intel Mac build of the app
-- The eval cases: `evals/prefill-cases.json` is empty on purpose, see [evals/README.md](evals/README.md)
-- Agent eval results: the harness and its dry run work, no paid run has been made yet; the method, its limits and the cost estimate are in [docs/EVAL-AGENTS.md](docs/EVAL-AGENTS.md)
-- Reviewed facts: every fact is still a draft until someone checks it on `/review`, see [docs/DATA.md](docs/DATA.md)
 
 ## Contributing
 
