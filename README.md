@@ -1,7 +1,7 @@
 <h1 align="center">StackWise</h1>
 
 <p align="center">
-  <strong>A rules engine and Model Context Protocol (MCP) server that checks which services in an app's stack work together, then holds a coding agent to that plan.</strong>
+  <strong>Checks which services in an app's stack work together, from sourced facts, and makes AI coding agents stick to the plan.</strong>
 </p>
 
 <p align="center">
@@ -15,9 +15,9 @@
   <img src="docs/images/stackwise-flow.gif" width="900" alt="Describing an app, confirming the guesses, the plan on the canvas, a part's details, the right-click menu and the export">
 </p>
 
-AI coding agents pick a host, a database, a login service and a payment provider from memory, and they don't always know that a host that goes to sleep can't run background jobs, or that two services need the same account. StackWise answers that question from facts instead: each service is a JSON file of facts with a source link and a date, rules say what those facts mean together, and a search ranks the stacks that pass. A beginner sees the result as a plan on a canvas, with a reason and a source behind every line. A coding agent gets the same engine as 20 MCP tools, and the Claude Code plugin's hooks hold it to the plan: installs the rules reject are stopped, production deploys wait for a yes, and "done" means the project's checks and a headless Chrome check actually passed. The model never decides whether two services work together.
+AI coding agents pick a host, a database, a login service and a payment provider from memory, and they don't always know that a host that goes to sleep can't run background jobs, or that two services need the same account. StackWise answers that question from facts instead: each service is a JSON file of facts with a source link and a date, rules say what those facts mean together, and a search ranks the stacks that pass. A beginner sees the result as a plan on a canvas, with a reason and a source behind every line. A coding agent gets the same engine as 20 tools over the Model Context Protocol (MCP), the standard way agents call outside tools, and the Claude Code plugin's hooks hold it to the plan: installs the rules reject are stopped, production deploys wait for a yes, and "done" means the project's checks and a headless Chrome check actually passed. Rules make every verdict; the AI model only reads, explains and drafts.
 
-**[Watch the 85-second demo](https://michaelkujr.me/projects/stackwise/)** (captioned, no sound needed). StackWise runs on your own computer; there is no hosted copy.
+**[Watch the 85-second demo](https://michaelkujr.me/projects/stackwise/)** (captioned, no sound needed). StackWise runs on your own computer; there is no hosted copy. **Not measured yet:** whether coding agents choose fewer broken stacks with StackWise than without. The harness is built, the paid run has not been made ([How well it works](#how-well-it-works)).
 
 ## Highlights
 
@@ -25,11 +25,11 @@ AI coding agents pick a host, a database, a login service and a payment provider
   <tr>
     <td align="center"><h3>9 / 9</h3>planted UI bugs caught by the visual check, each one a bug that passes typecheck and unit tests (12-page test app)</td>
     <td align="center"><h3>0 / 3</h3>healthy pages wrongly failed by the same check, in the same run</td>
-    <td align="center"><h3>0 / 872</h3>rule and service combinations left without a verdict; CI fails the build if any is "unknown"</td>
+    <td align="center"><h3>0 / 872</h3>rule and service combinations with no verdict: every pairing of researched services gets a yes, a warning or a no, and CI fails if one is "unknown"</td>
   </tr>
   <tr>
     <td align="center"><h3>557</h3>facts from 301 source pages, each with a URL and a date, across 101 services (80 fully researched)</td>
-    <td align="center"><h3>20 + 4</h3>MCP tools, and Claude Code plugin hooks that guard installs, deploys and "done"</td>
+    <td align="center"><h3>20 tools, 4 hooks</h3>the MCP server agents call, and the Claude Code plugin hooks that stop rejected installs, hold deploys and check "done"</td>
     <td align="center"><h3>561 / 561</h3>tests passing in 58 files, run by GitHub Actions on every push</td>
   </tr>
 </table>
