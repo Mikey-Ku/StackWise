@@ -24,7 +24,7 @@ Headless Claude Code normally loads everything set up on the computer it runs on
 - `--no-session-persistence`: no saved sessions
 - the loop runner's own flags (`claudeArgs` in `src/local/runner.ts`): `-p`, stream-json, `--permission-mode acceptEdits`, its narrow `--allowedTools` list (npm, file edits, StackWise's tools; no deploy commands), `--max-turns`, `--max-budget-usd`, `--model`
 
-This was checked on Claude Code 2.1.345 without reaching the API (the API address pointed at a closed local port, so the start event printed and no request left the computer): "without" started with no MCP servers and 26 built-in tools; "with" started with only `plugin:stackwise:stackwise` and its 19 tools. `--strict-mcp-config` is not used: it also drops the plugin's own server.
+This was checked on Claude Code 2.1.345 without reaching the API (the API address pointed at a closed local port, so the start event printed and no request left the computer): "without" started with no MCP servers and 26 built-in tools; "with" started with only `plugin:stackwise:stackwise` and its 19 tools (the server had 19 then; it has 20 now, see [NUMBERS.md](NUMBERS.md)). `--strict-mcp-config` is not used: it also drops the plugin's own server.
 
 The harness also checks every run: Claude Code's start event lists the tools it loaded, and a "without" run that saw StackWise's tools, or a "with" run that didn't, is marked invalid and left out of the rates.
 

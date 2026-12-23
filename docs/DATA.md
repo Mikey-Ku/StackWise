@@ -94,7 +94,7 @@ The numbers on cards, canvas parts, Details and Compare come from `src/engine/st
 
 ## Adding or refreshing facts with Claude
 
-- `pnpm check:sources` rereads the page behind each fact and reports what's still supported, what changed and what's unclear. `--apply` edits the data: confirmed facts get today's date, contradicted facts get the corrected value only when it has the right type, and go back to `draft`. `--option <id>` and `--limit <pages>` narrow it. The weekly workflow in `.github/workflows/source-check.yml` does this and opens a pull request; it needs the `ANTHROPIC_API_KEY` secret and "Allow GitHub Actions to create and approve pull requests" in the repo settings.
+- `pnpm check:sources` rereads the page behind each fact and reports what's still supported, what changed and what's unclear. `--apply` edits the data: confirmed facts get today's date, contradicted facts get the corrected value only when it has the right type, and go back to `draft`. `--option <id>` and `--limit <pages>` narrow it. The weekly workflow in `.github/workflows/source-check.yml` does this and opens a pull request; it needs the `ANTHROPIC_API_KEY` secret and "Allow GitHub Actions to create and approve pull requests" in the repo settings. Neither is set yet, so every scheduled run so far has skipped the check and changed nothing.
 - `pnpm draft:option -- --id <id> --name "<Name>" --slot <slot> --website <url>` researches a service with web search and writes a draft file. Anything it couldn't confirm stays null and marks the file `partial`.
 - `pnpm check:options -- --id <id>[,<id>]` checks just the files you're writing (schema, fact types, full coverage, em dashes) without the cross-file checks, so several people can write options at once.
 

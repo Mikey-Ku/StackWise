@@ -19,6 +19,7 @@
     "eval:agents": "tsx scripts/eval-agents.ts",
     "eval:repo-import": "tsx scripts/eval-repo-import.ts",
     "eval:visual": "tsx scripts/eval-visual.ts",
+    "stats": "tsx scripts/stats.ts",
     "check:sources": "tsx --env-file-if-exists=.env.local scripts/check-sources.ts",
     "draft:option": "tsx --env-file-if-exists=.env.local scripts/draft-option.ts",
     "build:logos": "tsx scripts/build-logos.ts",
